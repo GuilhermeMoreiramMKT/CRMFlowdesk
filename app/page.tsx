@@ -2773,7 +2773,10 @@ function TableView({
                     value={column.name}
                     readOnly
                     disabled={!editable}
-                    onClick={() => setOpenColumnMenuId((current) => current === column.id ? null : column.id)}
+                    onPointerDown={(event) => {
+                      event.stopPropagation();
+                      setOpenColumnMenuId((current) => current === column.id ? null : column.id);
+                    }}
                     aria-label="Nome da coluna"
                   />
                   <button
@@ -2809,7 +2812,7 @@ function TableView({
                     </select>
                   )}
                   {openColumnMenuId === column.id && (
-                    <div className="column-menu" onMouseDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
+                    <div className="column-menu" onPointerDown={(event) => event.stopPropagation()} onMouseDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
                       <ColumnOptionsEditor column={column} editable={editable} onUpdateColumnOptions={onUpdateColumnOptions} />
                       {!["status", "owner", "due"].includes(column.id) && <button className="danger" onClick={() => onRemoveColumn(column.id)}>Excluir</button>}
                     </div>
@@ -3092,6 +3095,7 @@ function DropdownCell({
 }) {
   const menuRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const ignoreNextOutsidePointerRef = useRef(false);
   const [open, setOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [draftOptions, setDraftOptions] = useState<string[]>(getColumnOptions(column));
@@ -3108,7 +3112,11 @@ function DropdownCell({
   useEffect(() => {
     if (!open) return;
     updateMenuPosition();
-    function closeOnOutsideClick(event: MouseEvent) {
+    function closeOnOutsidePointer(event: PointerEvent) {
+      if (ignoreNextOutsidePointerRef.current) {
+        ignoreNextOutsidePointerRef.current = false;
+        return;
+      }
       const target = event.target as Node;
       if (!menuRef.current?.contains(target) && !triggerRef.current?.contains(target)) {
         setOpen(false);
@@ -3118,11 +3126,11 @@ function DropdownCell({
     function refreshMenuPosition() {
       updateMenuPosition();
     }
-    document.addEventListener("mousedown", closeOnOutsideClick);
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
     window.addEventListener("resize", refreshMenuPosition);
     window.addEventListener("scroll", refreshMenuPosition, true);
     return () => {
-      document.removeEventListener("mousedown", closeOnOutsideClick);
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
       window.removeEventListener("resize", refreshMenuPosition);
       window.removeEventListener("scroll", refreshMenuPosition, true);
     };
@@ -3170,8 +3178,19 @@ function DropdownCell({
   }
 
   return (
-    <div className={`dropdown-cell ${column.type}`} ref={menuRef}>
-      <button type="button" ref={triggerRef} className="dropdown-cell-trigger" disabled={disabled} onClick={() => setOpen((current) => !current)}>
+    <div className={`dropdown-cell ${column.type}`} ref={menuRef} onPointerDown={(event) => event.stopPropagation()}>
+      <button
+        type="button"
+        ref={triggerRef}
+        className="dropdown-cell-trigger"
+        disabled={disabled}
+        onPointerDown={(event) => {
+          event.stopPropagation();
+          ignoreNextOutsidePointerRef.current = true;
+          updateMenuPosition();
+          setOpen((current) => !current);
+        }}
+      >
         <span>{displayValue}</span>
         <SortIcon direction={open ? "asc" : "desc"} />
       </button>
@@ -3179,6 +3198,8 @@ function DropdownCell({
         <div
           className={`dropdown-cell-menu ${editMode ? "editing" : ""}`}
           style={menuPosition ? { top: menuPosition.top, left: menuPosition.left, width: menuPosition.width } : undefined}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
         >
           {draftOptions.map((option, index) =>
             editMode ? (
