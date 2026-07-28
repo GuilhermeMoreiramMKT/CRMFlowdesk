@@ -653,6 +653,15 @@ function loadWorkspace(): Workspace {
   }
 }
 
+function isNewerServerUpdate(incoming: string | null | undefined, current: string | null) {
+  if (!incoming) return false;
+  if (!current) return true;
+  const incomingTime = Date.parse(incoming);
+  const currentTime = Date.parse(current);
+  if (Number.isFinite(incomingTime) && Number.isFinite(currentTime)) return incomingTime > currentTime;
+  return incoming > current;
+}
+
 async function importSpreadsheetAsBoard(file: File): Promise<Board> {
   const rows = file.name.toLowerCase().endsWith(".xlsx")
     ? await readXlsxRows(file)
@@ -989,6 +998,7 @@ export default function Home() {
   const channelRef = useRef<BroadcastChannel | null>(null);
   const serverUpdatedAtRef = useRef<string | null>(null);
   const skipNextSaveRef = useRef(false);
+  const localChangeAtRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -1040,6 +1050,7 @@ export default function Home() {
     channelRef.current = channel;
     channel.onmessage = (event) => {
       if (event.data?.type === "workspace-updated") {
+        if (Date.now() - localChangeAtRef.current < 10000) return;
         const normalized = normalizeWorkspace(event.data.workspace);
         setWorkspace(normalized);
       }
@@ -1067,9 +1078,12 @@ export default function Home() {
           if (payload.user) setCurrentUser(payload.user);
           if (payload.updatedAt) serverUpdatedAtRef.current = payload.updatedAt;
           setSyncStatus(response.ok ? "Salvo no banco" : payload.error ?? "Salvo localmente");
+          if (response.ok) localChangeAtRef.current = 0;
           if (response.ok) channelRef.current?.postMessage({ type: "workspace-updated", workspace });
         } catch {
           setSyncStatus("Salvo localmente");
+        } finally {
+          saveTimerRef.current = null;
         }
       }, 600);
     }
@@ -1086,7 +1100,8 @@ export default function Home() {
         const payload = (await response.json()) as { workspace?: Workspace | null; updatedAt?: string | null; user?: SessionUser };
         if (cancelled) return;
         if (payload.user) setCurrentUser(payload.user);
-        if (payload.workspace?.boards?.length && payload.updatedAt && payload.updatedAt !== serverUpdatedAtRef.current) {
+        if (Date.now() - localChangeAtRef.current < 10000 || saveTimerRef.current) return;
+        if (payload.workspace?.boards?.length && isNewerServerUpdate(payload.updatedAt, serverUpdatedAtRef.current)) {
           const normalized = normalizeWorkspace(payload.workspace);
           serverUpdatedAtRef.current = payload.updatedAt;
           skipNextSaveRef.current = true;
@@ -1165,6 +1180,7 @@ export default function Home() {
 
   function updateBoard(nextBoard: Board) {
     if (!canEdit) return;
+    localChangeAtRef.current = Date.now();
     setWorkspace((current) => ({
       ...current,
       boards: current.boards.map((candidate) => (candidate.id === nextBoard.id ?nextBoard : candidate)),
@@ -1181,6 +1197,7 @@ export default function Home() {
 
   function resetWorkspace() {
     if (!canManageStructure) return;
+    localChangeAtRef.current = Date.now();
     const freshWorkspace = normalizeWorkspace(structuredClone(initialWorkspace));
     setWorkspace(freshWorkspace);
     setActiveBoardId(freshWorkspace.boards[0].id);
@@ -1190,6 +1207,7 @@ export default function Home() {
 
   function addBoard() {
     if (!canManageStructure) return;
+    localChangeAtRef.current = Date.now();
     const newBoard: Board = {
       id: cryptoId(),
       name: `Novo quadro ${workspace.boards.length + 1}`,
@@ -1206,6 +1224,7 @@ export default function Home() {
 
   function createBoardFromTemplate(templateId: string) {
     if (!canManageStructure) return;
+    localChangeAtRef.current = Date.now();
     const template = boardTemplates.find((item) => item.id === templateId);
     if (!template) return;
     const newBoard = normalizeBoard(template.create(workspace.boards.length + 1), initialWorkspace.boards[0], workspace.boards.length);
@@ -1216,6 +1235,7 @@ export default function Home() {
 
   function saveCurrentFilter() {
     if (!canEdit) return;
+    localChangeAtRef.current = Date.now();
     const nameParts = [
       query ? `"${query}"` : null,
       statusFilter !== "Todos" ? statusFilter : null,
@@ -1244,11 +1264,13 @@ export default function Home() {
 
   function deleteSavedFilter(filterId: string) {
     if (!canEdit) return;
+    localChangeAtRef.current = Date.now();
     setWorkspace((current) => ({ ...current, savedFilters: current.savedFilters.filter((filter) => filter.id !== filterId) }));
   }
 
   function toggleWidget(widgetId: string) {
     if (!canEdit) return;
+    localChangeAtRef.current = Date.now();
     setWorkspace((current) => {
       const enabled = current.dashboardWidgets.includes(widgetId);
       return {
@@ -1615,6 +1637,8 @@ export default function Home() {
   function updateColumnOptionsAcrossBoards(sourceColumn: Column, options: string[], previousOptions = sourceColumn.options ?? []) {
     if (!canEdit || !options.length) return;
     const nextOptions = uniqueOptions(options);
+    if (optionListsEqual(previousOptions, nextOptions)) return;
+    localChangeAtRef.current = Date.now();
     setWorkspace((current) => ({
       ...current,
       boards: current.boards.map((candidateBoard) => {
@@ -1952,6 +1976,7 @@ export default function Home() {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
+      localChangeAtRef.current = Date.now();
       if (file.name.toLowerCase().endsWith(".json")) {
         const imported = normalizeWorkspace(JSON.parse(await file.text()));
         if (imported.boards.length) {
@@ -2946,6 +2971,12 @@ function uniqueOptions(options: string[]) {
     });
 }
 
+function optionListsEqual(a: string[], b: string[]) {
+  const left = uniqueOptions(a);
+  const right = uniqueOptions(b);
+  return left.length === right.length && left.every((option, index) => normalizedText(option) === normalizedText(right[index]));
+}
+
 function columnsShareOptions(column: Column, sourceColumn: Column) {
   if (column.id === sourceColumn.id) return true;
   if (sourceColumn.type === "status" && column.type === "status") return true;
@@ -3007,6 +3038,7 @@ function ColumnOptionsEditor({
     if (!parsed.length) return;
     const previousOptions = column.options ?? [];
     setDraftOptions(parsed);
+    if (optionListsEqual(previousOptions, parsed)) return;
     onUpdateColumnOptions(column, parsed, previousOptions);
   }
 
@@ -3161,6 +3193,7 @@ function DropdownCell({
     if (!nextOptions.length) return;
     const previousOptions = column.options ?? [];
     setDraftOptions(nextOptions);
+    if (optionListsEqual(previousOptions, nextOptions)) return;
     onUpdateColumnOptions(column, nextOptions, previousOptions);
     if (!nextOptions.some((option) => normalizedText(option) === normalizedText(value))) {
       onChange(nextOptions[0]);
@@ -3175,6 +3208,7 @@ function DropdownCell({
     const extraOptions = parseColumnOptions(newOption);
     commitOptions(extraOptions.length ? [...draftOptions, ...extraOptions] : draftOptions);
     setNewOption("");
+    setEditMode(false);
   }
 
   function removeOption(index: number) {
@@ -3204,7 +3238,6 @@ function DropdownCell({
               value={option}
               disabled={disabled}
               onChange={(event) => updateOption(index, event.target.value)}
-              onBlur={finishOptionEdit}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
@@ -3238,7 +3271,6 @@ function DropdownCell({
             disabled={disabled}
             placeholder="+ Nova opcao"
             onChange={(event) => setNewOption(event.target.value)}
-            onBlur={addNewOption}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.preventDefault();
