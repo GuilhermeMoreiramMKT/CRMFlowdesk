@@ -3254,14 +3254,11 @@ select optgroup {
 }
 
 .dropdown-cell-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 30;
+  position: fixed;
+  z-index: 1000;
   display: grid;
   gap: 5px;
   min-width: 190px;
-  width: max(100%, 190px);
   padding: 8px;
   border: 1px solid rgba(128, 161, 219, 0.3);
   border-radius: 13px;
@@ -3439,6 +3436,32 @@ select optgroup {
 
 .group-section.collapsed .group-header {
   border-bottom: 0;
+}
+
+.top-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.top-actions .icon-button,
+button.icon-button {
+  display: inline-grid !important;
+  place-items: center;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px !important;
+  padding: 0 !important;
+  line-height: 1;
+}
+
+.top-actions .ui-icon,
+.icon-button .ui-icon {
+  width: 17px;
+  height: 17px;
+  margin: 0;
 }
 
 .collapse-button {

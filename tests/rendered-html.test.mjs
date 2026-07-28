@@ -39,7 +39,7 @@ test("keeps product capabilities wired in source", async () => {
   assert.match(page, /column-menu/);
   assert.match(page, /column-options-list/);
   assert.match(page, /updateColumnOptionsAcrossBoards/);
-  assert.match(page, /Salvar opcoes/);
+  assert.match(page, /Salvar opções/);
   assert.match(page, /finishEditing/);
   assert.match(page, /compareTableSortValues/);
   assert.match(page, /sort-button/);
