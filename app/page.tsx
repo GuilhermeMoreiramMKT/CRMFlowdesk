@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { ChangeEvent, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 type ColumnType =
   | "status"
@@ -3103,6 +3104,7 @@ function DropdownCell({
   const [menuPosition, setMenuPosition] = useState<{ top: number; left: number; width: number } | null>(null);
   const options = getColumnOptions(column);
   const displayValue = value || options[0] || "Selecionar";
+  const canUsePortal = typeof document !== "undefined";
 
   useEffect(() => {
     setDraftOptions(options);
@@ -3134,14 +3136,24 @@ function DropdownCell({
       window.removeEventListener("resize", refreshMenuPosition);
       window.removeEventListener("scroll", refreshMenuPosition, true);
     };
-  }, [open]);
+  }, [open, editMode, draftOptions.length]);
 
   function updateMenuPosition() {
+    const nextPosition = calculateMenuPosition();
+    if (nextPosition) setMenuPosition(nextPosition);
+  }
+
+  function calculateMenuPosition() {
     const rect = triggerRef.current?.getBoundingClientRect();
-    if (!rect) return;
+    if (!rect) return null;
     const width = Math.max(190, rect.width);
+    const estimatedHeight = Math.min(320, 50 + options.length * 36 + (editMode ? 44 : 0));
     const left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - width - 8));
-    setMenuPosition({ top: rect.bottom + 6, left, width });
+    const preferredTop = rect.bottom + 6;
+    const top = preferredTop + estimatedHeight > window.innerHeight
+      ? Math.max(8, rect.top - estimatedHeight - 6)
+      : preferredTop;
+    return { top, left, width };
   }
 
   function commitOptions(nextDraft: string[]) {
@@ -3177,8 +3189,74 @@ function DropdownCell({
     setNewOption("");
   }
 
+  const dropdownMenu = open && menuPosition ? (
+    <div
+      ref={menuRef}
+      className={`dropdown-cell-menu ${editMode ? "editing" : ""}`}
+      style={{ top: menuPosition.top, left: menuPosition.left, width: menuPosition.width }}
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => event.stopPropagation()}
+    >
+      {draftOptions.map((option, index) =>
+        editMode ? (
+          <label className="dropdown-option-edit" key={`${column.id}-${index}`}>
+            <input
+              value={option}
+              disabled={disabled}
+              onChange={(event) => updateOption(index, event.target.value)}
+              onBlur={finishOptionEdit}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  finishOptionEdit();
+                }
+              }}
+              aria-label={`Editar opcao ${option}`}
+            />
+            <button type="button" disabled={disabled || draftOptions.length === 1} onMouseDown={(event) => event.preventDefault()} onClick={() => removeOption(index)} title="Excluir opcao">
+              <CloseIcon />
+            </button>
+          </label>
+        ) : (
+          <button
+            type="button"
+            className={normalizedText(option) === normalizedText(value) ? "selected" : ""}
+            key={`${column.id}-${index}`}
+            onClick={() => {
+              onChange(option);
+              setOpen(false);
+            }}
+          >
+            {option}
+          </button>
+        ),
+      )}
+      {editMode && (
+        <label className="dropdown-option-edit blank-option-row">
+          <input
+            value={newOption}
+            disabled={disabled}
+            placeholder="+ Nova opcao"
+            onChange={(event) => setNewOption(event.target.value)}
+            onBlur={addNewOption}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                addNewOption();
+              }
+            }}
+            aria-label={`Nova opcao de ${column.name}`}
+          />
+        </label>
+      )}
+      <button type="button" className="dropdown-edit-action" disabled={disabled} onClick={() => (editMode ? finishOptionEdit() : setEditMode(true))}>
+        <PencilIcon /> {editMode ? "Concluir" : "Editar"}
+      </button>
+    </div>
+  ) : null;
+
   return (
-    <div className={`dropdown-cell ${column.type}`} ref={menuRef} onPointerDown={(event) => event.stopPropagation()}>
+    <div className={`dropdown-cell ${column.type}`} onPointerDown={(event) => event.stopPropagation()}>
       <button
         type="button"
         ref={triggerRef}
@@ -3187,77 +3265,33 @@ function DropdownCell({
         onPointerDown={(event) => {
           event.stopPropagation();
           ignoreNextOutsidePointerRef.current = true;
-          updateMenuPosition();
-          setOpen((current) => !current);
+          setOpen((current) => {
+            const nextOpen = !current;
+            if (nextOpen) {
+              const nextPosition = calculateMenuPosition();
+              if (nextPosition) setMenuPosition(nextPosition);
+            }
+            return nextOpen;
+          });
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            setOpen((current) => {
+              const nextOpen = !current;
+              if (nextOpen) {
+                const nextPosition = calculateMenuPosition();
+                if (nextPosition) setMenuPosition(nextPosition);
+              }
+              return nextOpen;
+            });
+          }
         }}
       >
         <span>{displayValue}</span>
         <SortIcon direction={open ? "asc" : "desc"} />
       </button>
-      {open && (
-        <div
-          className={`dropdown-cell-menu ${editMode ? "editing" : ""}`}
-          style={menuPosition ? { top: menuPosition.top, left: menuPosition.left, width: menuPosition.width } : undefined}
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => event.stopPropagation()}
-        >
-          {draftOptions.map((option, index) =>
-            editMode ? (
-              <label className="dropdown-option-edit" key={`${column.id}-${index}`}>
-                <input
-                  value={option}
-                  disabled={disabled}
-                  onChange={(event) => updateOption(index, event.target.value)}
-                  onBlur={finishOptionEdit}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      finishOptionEdit();
-                    }
-                  }}
-                  aria-label={`Editar opcao ${option}`}
-                />
-                <button type="button" disabled={disabled || draftOptions.length === 1} onMouseDown={(event) => event.preventDefault()} onClick={() => removeOption(index)} title="Excluir opcao">
-                  <CloseIcon />
-                </button>
-              </label>
-            ) : (
-              <button
-                type="button"
-                className={normalizedText(option) === normalizedText(value) ? "selected" : ""}
-                key={`${column.id}-${index}`}
-                onClick={() => {
-                  onChange(option);
-                  setOpen(false);
-                }}
-              >
-                {option}
-              </button>
-            ),
-          )}
-          {editMode && (
-            <label className="dropdown-option-edit blank-option-row">
-              <input
-                value={newOption}
-                disabled={disabled}
-                placeholder="+ Nova opcao"
-                onChange={(event) => setNewOption(event.target.value)}
-                onBlur={addNewOption}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    addNewOption();
-                  }
-                }}
-                aria-label={`Nova opcao de ${column.name}`}
-              />
-            </label>
-          )}
-          <button type="button" className="dropdown-edit-action" disabled={disabled} onClick={() => (editMode ? finishOptionEdit() : setEditMode(true))}>
-            <PencilIcon /> {editMode ? "Concluir" : "Editar"}
-          </button>
-        </div>
-      )}
+      {canUsePortal && dropdownMenu ? createPortal(dropdownMenu, document.body) : dropdownMenu}
     </div>
   );
 }
