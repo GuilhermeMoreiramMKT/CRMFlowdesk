@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { ChangeEvent, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
 
@@ -122,9 +122,9 @@ type SavedFilter = {
 const STORAGE_KEY = "flowdesk-workspace-v1";
 const DEFAULT_FORMULA = "ROUND({progress} * {budget} / 100, 2)";
 
-const statusOptions = ["Backlog", "Em andamento", "Em revisão", "Concluído", "Travado"];
+const statusOptions = ["Backlog", "Em andamento", "Em revisÃ£o", "ConcluÃ­do", "Travado"];
 const people = ["Ana Lima", "Bruno Reis", "Clara Nunes", "Diego Paiva", "Eva Torres"];
-const priorities = ["Baixa", "Média", "Alta", "Crítica"];
+const priorities = ["Baixa", "MÃ©dia", "Alta", "CrÃ­tica"];
 const activityTypeOptions = ["Planejamento", "Execucao", "Reuniao", "Revisao", "Operacional"];
 
 const defaultBoardColumns: Column[] = [
@@ -134,54 +134,54 @@ const defaultBoardColumns: Column[] = [
 
 const columnCatalog: Column[] = [
   { id: "cat-status", name: "Status", type: "status", category: "Essenciais", options: statusOptions },
-  { id: "cat-person", name: "Pessoa", type: "person", category: "Colaboração", options: people },
-  { id: "cat-number", name: "Número", type: "number", category: "Dados" },
+  { id: "cat-person", name: "Pessoa", type: "person", category: "ColaboraÃ§Ã£o", options: people },
+  { id: "cat-number", name: "NÃºmero", type: "number", category: "Dados" },
   { id: "cat-date", name: "Data", type: "date", category: "Planejamento" },
   { id: "cat-text", name: "Texto", type: "text", category: "Essenciais" },
   { id: "cat-timeline", name: "Timeline", type: "timeline", category: "Planejamento" },
   { id: "cat-checkbox", name: "Checkbox", type: "checkbox", category: "Essenciais" },
-  { id: "cat-dropdown", name: "Dropdown", type: "dropdown", category: "Essenciais", options: ["Opção A", "Opção B"] },
+  { id: "cat-dropdown", name: "Dropdown", type: "dropdown", category: "Essenciais", options: ["OpÃ§Ã£o A", "OpÃ§Ã£o B"] },
   { id: "cat-link", name: "Link", type: "link", category: "Dados" },
-  { id: "cat-email", name: "Email", type: "email", category: "Colaboração" },
-  { id: "cat-phone", name: "Telefone", type: "phone", category: "Colaboração" },
+  { id: "cat-email", name: "Email", type: "email", category: "ColaboraÃ§Ã£o" },
+  { id: "cat-phone", name: "Telefone", type: "phone", category: "ColaboraÃ§Ã£o" },
   { id: "cat-tags", name: "Tags", type: "tags", category: "Essenciais" },
   { id: "cat-rating", name: "Rating", type: "rating", category: "Dados" },
   { id: "cat-priority", name: "Prioridade", type: "priority", category: "Planejamento", options: priorities },
   { id: "cat-progress", name: "Progresso", type: "progress", category: "Dados" },
   { id: "cat-duration", name: "Tempo dedicado", type: "duration", category: "Planejamento" },
   { id: "cat-activity-type", name: "Tipo de atividade", type: "dropdown", category: "Planejamento", options: activityTypeOptions },
-  { id: "cat-formula", name: "Fórmula simples", type: "formula", category: "Avançado" },
-  { id: "cat-dependency", name: "Dependência", type: "dependency", category: "Avançado" },
+  { id: "cat-formula", name: "FÃ³rmula simples", type: "formula", category: "AvanÃ§ado" },
+  { id: "cat-dependency", name: "DependÃªncia", type: "dependency", category: "AvanÃ§ado" },
   { id: "cat-currency", name: "Moeda", type: "currency", category: "Dados" },
-  { id: "cat-file", name: "Arquivo", type: "file", category: "Colaboração" },
-  { id: "cat-relation", name: "Relação", type: "relation", category: "Avançado" },
-  { id: "cat-mirror", name: "Espelho", type: "mirror", category: "Avançado" },
+  { id: "cat-file", name: "Arquivo", type: "file", category: "ColaboraÃ§Ã£o" },
+  { id: "cat-relation", name: "RelaÃ§Ã£o", type: "relation", category: "AvanÃ§ado" },
+  { id: "cat-mirror", name: "Espelho", type: "mirror", category: "AvanÃ§ado" },
 ];
 
 const automationTriggers = [
-  "Quando status mudar para Concluído",
+  "Quando status mudar para ConcluÃ­do",
   "Quando data chegar",
   "Quando item for criado",
-  "Quando prioridade for Crítica",
+  "Quando prioridade for CrÃ­tica",
   "Quando status estiver Travado",
   "Quando progresso chegar a 100%",
 ];
 
 const automationConditions = [
   "Sempre",
-  "Status não for Concluído",
-  "Prioridade for Alta ou Crítica",
+  "Status nÃ£o for ConcluÃ­do",
+  "Prioridade for Alta ou CrÃ­tica",
   "Prazo estiver vencido",
-  "Responsável estiver vazio",
+  "ResponsÃ¡vel estiver vazio",
 ];
 
 const automationActions = [
-  "Registrar conclusão na atividade",
+  "Registrar conclusÃ£o na atividade",
   "Registrar alerta interno",
   "Atribuir Ana Lima",
   "Alterar status para Em andamento",
   "Alterar status para Travado",
-  "Mover para grupo Execução",
+  "Mover para grupo ExecuÃ§Ã£o",
   "Criar tarefa recorrente",
 ];
 
@@ -197,22 +197,22 @@ const initialWorkspace: Workspace = {
   },
   dashboardWidgets: ["totals", "status", "owners", "priorities", "automations"],
   savedFilters: [
-    { id: "filter-urgent", name: "Urgentes", query: "", status: "Todos", owner: "Todos", priority: "Crítica", sort: "due" },
+    { id: "filter-urgent", name: "Urgentes", query: "", status: "Todos", owner: "Todos", priority: "CrÃ­tica", sort: "due" },
     { id: "filter-mine", name: "Ana Lima", query: "", status: "Todos", owner: "Ana Lima", priority: "Todas", sort: "updated" },
   ],
   boards: [
     {
       id: "board-growth",
-      name: "Operações de crescimento",
-      description: "Planejamento semanal para campanhas, lançamentos e rotinas de operação.",
+      name: "OperaÃ§Ãµes de crescimento",
+      description: "Planejamento semanal para campanhas, lanÃ§amentos e rotinas de operaÃ§Ã£o.",
       type: "Equipes gerais",
       columns: [
         { id: "status", name: "Status", type: "status", category: "Essenciais", options: statusOptions },
-        { id: "owner", name: "Responsável", type: "person", category: "Colaboração", options: people },
+        { id: "owner", name: "ResponsÃ¡vel", type: "person", category: "ColaboraÃ§Ã£o", options: people },
         { id: "due", name: "Prazo", type: "date", category: "Planejamento" },
         { id: "priority", name: "Prioridade", type: "priority", category: "Planejamento", options: priorities },
         { id: "progress", name: "Progresso", type: "progress", category: "Dados" },
-        { id: "budget", name: "Orçamento", type: "number", category: "Dados" },
+        { id: "budget", name: "OrÃ§amento", type: "number", category: "Dados" },
         { id: "tags", name: "Tags", type: "tags", category: "Essenciais" },
       ],
       groups: [
@@ -221,17 +221,17 @@ const initialWorkspace: Workspace = {
           name: "Planejamento",
           color: "#2f6fed",
           items: [
-            makeItem("Auditoria de canais pagos", "Backlog", "Ana Lima", "2026-07-18", "Alta", 28, 12000, "marketing, análise"),
-            makeItem("Mapear rotina de onboarding", "Em andamento", "Bruno Reis", "2026-07-21", "Média", 52, 3500, "operações"),
+            makeItem("Auditoria de canais pagos", "Backlog", "Ana Lima", "2026-07-18", "Alta", 28, 12000, "marketing, anÃ¡lise"),
+            makeItem("Mapear rotina de onboarding", "Em andamento", "Bruno Reis", "2026-07-21", "MÃ©dia", 52, 3500, "operaÃ§Ãµes"),
           ],
         },
         {
           id: "grp-execution",
-          name: "Execução",
+          name: "ExecuÃ§Ã£o",
           color: "#00a36c",
           items: [
-            makeItem("Publicar campanha de retenção", "Em revisão", "Clara Nunes", "2026-07-16", "Crítica", 84, 8200, "crm, conteúdo"),
-            makeItem("Atualizar materiais comerciais", "Concluído", "Diego Paiva", "2026-07-12", "Média", 100, 2100, "vendas"),
+            makeItem("Publicar campanha de retenÃ§Ã£o", "Em revisÃ£o", "Clara Nunes", "2026-07-16", "CrÃ­tica", 84, 8200, "crm, conteÃºdo"),
+            makeItem("Atualizar materiais comerciais", "ConcluÃ­do", "Diego Paiva", "2026-07-12", "MÃ©dia", 100, 2100, "vendas"),
           ],
         },
         {
@@ -239,22 +239,22 @@ const initialWorkspace: Workspace = {
           name: "Riscos e bloqueios",
           color: "#cc4d29",
           items: [
-            makeItem("Validar integração de relatórios", "Travado", "Eva Torres", "2026-07-15", "Alta", 36, 6000, "dados, risco"),
+            makeItem("Validar integraÃ§Ã£o de relatÃ³rios", "Travado", "Eva Torres", "2026-07-15", "Alta", 36, 6000, "dados, risco"),
           ],
         },
       ],
       automations: [
         {
           id: "auto-1",
-          name: "Status concluído move para execução",
-          trigger: "Quando status mudar para Concluído",
-          action: "Registrar conclusão na atividade",
+          name: "Status concluÃ­do move para execuÃ§Ã£o",
+          trigger: "Quando status mudar para ConcluÃ­do",
+          action: "Registrar conclusÃ£o na atividade",
           active: true,
-          history: ["Atualizou materiais comerciais registrado como concluído"],
+          history: ["Atualizou materiais comerciais registrado como concluÃ­do"],
         },
         {
           id: "auto-2",
-          name: "Novo item ganha responsável padrão",
+          name: "Novo item ganha responsÃ¡vel padrÃ£o",
           trigger: "Quando item for criado",
           action: "Atribuir Ana Lima",
           active: true,
@@ -262,19 +262,19 @@ const initialWorkspace: Workspace = {
         },
       ],
       activity: [
-        "Clara enviou Publicar campanha de retenção para revisão",
+        "Clara enviou Publicar campanha de retenÃ§Ã£o para revisÃ£o",
         "Diego concluiu Atualizar materiais comerciais",
-        "Eva marcou Validar integração de relatórios como travado",
+        "Eva marcou Validar integraÃ§Ã£o de relatÃ³rios como travado",
       ],
     },
     {
       id: "board-projects",
       name: "Projetos internos",
-      description: "Entrega de iniciativas internas, rituais, documentação e melhoria contínua.",
+      description: "Entrega de iniciativas internas, rituais, documentaÃ§Ã£o e melhoria contÃ­nua.",
       type: "Projetos",
       columns: [
         { id: "status", name: "Status", type: "status", category: "Essenciais", options: statusOptions },
-        { id: "owner", name: "Responsável", type: "person", category: "Colaboração", options: people },
+        { id: "owner", name: "ResponsÃ¡vel", type: "person", category: "ColaboraÃ§Ã£o", options: people },
         { id: "due", name: "Prazo", type: "date", category: "Planejamento" },
         { id: "priority", name: "Prioridade", type: "priority", category: "Planejamento", options: priorities },
         { id: "progress", name: "Progresso", type: "progress", category: "Dados" },
@@ -286,7 +286,7 @@ const initialWorkspace: Workspace = {
           color: "#6b55d9",
           items: [
             makeItem("Criar playbook de suporte", "Em andamento", "Eva Torres", "2026-07-22", "Alta", 61, 0, "suporte"),
-            makeItem("Revisar OKRs trimestrais", "Backlog", "Ana Lima", "2026-07-29", "Média", 12, 0, "gestão"),
+            makeItem("Revisar OKRs trimestrais", "Backlog", "Ana Lima", "2026-07-29", "MÃ©dia", 12, 0, "gestÃ£o"),
           ],
         },
       ],
@@ -300,7 +300,7 @@ const boardTemplates: { id: string; name: string; description: string; create: (
   {
     id: "crm",
     name: "CRM comercial",
-    description: "Pipeline leve com leads, follow-ups, prioridade e previsão.",
+    description: "Pipeline leve com leads, follow-ups, prioridade e previsÃ£o.",
     create: (index) => ({
       id: cryptoId(),
       name: `CRM comercial ${index}`,
@@ -308,15 +308,15 @@ const boardTemplates: { id: string; name: string; description: string; create: (
       type: "CRM",
       columns: [
         { id: "status", name: "Status", type: "status", category: "Essenciais", options: statusOptions },
-        { id: "owner", name: "Responsável", type: "person", category: "Colaboração", options: people },
-        { id: "due", name: "Próximo contato", type: "date", category: "Planejamento" },
+        { id: "owner", name: "ResponsÃ¡vel", type: "person", category: "ColaboraÃ§Ã£o", options: people },
+        { id: "due", name: "PrÃ³ximo contato", type: "date", category: "Planejamento" },
         { id: "priority", name: "Prioridade", type: "priority", category: "Planejamento", options: priorities },
         { id: "budget", name: "Valor previsto", type: "number", category: "Dados" },
-        { id: "email", name: "Email", type: "email", category: "Colaboração" },
+        { id: "email", name: "Email", type: "email", category: "ColaboraÃ§Ã£o" },
       ],
       groups: [
         { id: cryptoId(), name: "Novos leads", color: "#2f6fed", items: [makeItem("Empresa Horizonte", "Backlog", "Ana Lima", "2026-07-20", "Alta", 10, 18000, "lead")] },
-        { id: cryptoId(), name: "Negociação", color: "#00a36c", items: [makeItem("Renovação Canal Sul", "Em andamento", "Diego Paiva", "2026-07-18", "Crítica", 55, 32000, "renovação")] },
+        { id: cryptoId(), name: "NegociaÃ§Ã£o", color: "#00a36c", items: [makeItem("RenovaÃ§Ã£o Canal Sul", "Em andamento", "Diego Paiva", "2026-07-18", "CrÃ­tica", 55, 32000, "renovaÃ§Ã£o")] },
       ],
       automations: [],
       activity: ["Modelo CRM criado"],
@@ -324,24 +324,24 @@ const boardTemplates: { id: string; name: string; description: string; create: (
   },
   {
     id: "marketing",
-    name: "Calendário de marketing",
-    description: "Campanhas, peças, responsáveis, canais e datas.",
+    name: "CalendÃ¡rio de marketing",
+    description: "Campanhas, peÃ§as, responsÃ¡veis, canais e datas.",
     create: (index) => ({
       id: cryptoId(),
       name: `Marketing ${index}`,
-      description: "Organize campanhas, conteúdos, canais e aprovações.",
+      description: "Organize campanhas, conteÃºdos, canais e aprovaÃ§Ãµes.",
       type: "Marketing",
       columns: [
         { id: "status", name: "Status", type: "status", category: "Essenciais", options: statusOptions },
-        { id: "owner", name: "Responsável", type: "person", category: "Colaboração", options: people },
-        { id: "due", name: "Publicação", type: "date", category: "Planejamento" },
+        { id: "owner", name: "ResponsÃ¡vel", type: "person", category: "ColaboraÃ§Ã£o", options: people },
+        { id: "due", name: "PublicaÃ§Ã£o", type: "date", category: "Planejamento" },
         { id: "priority", name: "Prioridade", type: "priority", category: "Planejamento", options: priorities },
         { id: "tags", name: "Canal", type: "tags", category: "Essenciais" },
-        { id: "progress", name: "Produção", type: "progress", category: "Dados" },
+        { id: "progress", name: "ProduÃ§Ã£o", type: "progress", category: "Dados" },
       ],
       groups: [
-        { id: cryptoId(), name: "Briefing", color: "#6b55d9", items: [makeItem("Série de posts produto", "Backlog", "Clara Nunes", "2026-07-23", "Média", 20, 0, "social")] },
-        { id: cryptoId(), name: "Produção", color: "#d88a00", items: [makeItem("Newsletter clientes ativos", "Em revisão", "Ana Lima", "2026-07-17", "Alta", 80, 0, "email")] },
+        { id: cryptoId(), name: "Briefing", color: "#6b55d9", items: [makeItem("SÃ©rie de posts produto", "Backlog", "Clara Nunes", "2026-07-23", "MÃ©dia", 20, 0, "social")] },
+        { id: cryptoId(), name: "ProduÃ§Ã£o", color: "#d88a00", items: [makeItem("Newsletter clientes ativos", "Em revisÃ£o", "Ana Lima", "2026-07-17", "Alta", 80, 0, "email")] },
       ],
       automations: [],
       activity: ["Modelo marketing criado"],
@@ -349,33 +349,33 @@ const boardTemplates: { id: string; name: string; description: string; create: (
   },
   {
     id: "ops",
-    name: "Operações internas",
-    description: "Rotinas, riscos, documentação e responsáveis.",
+    name: "OperaÃ§Ãµes internas",
+    description: "Rotinas, riscos, documentaÃ§Ã£o e responsÃ¡veis.",
     create: (index) => ({
       id: cryptoId(),
-      name: `Operações internas ${index}`,
-      description: "Controle rotinas, riscos e melhorias contínuas da operação.",
-      type: "Operações",
+      name: `OperaÃ§Ãµes internas ${index}`,
+      description: "Controle rotinas, riscos e melhorias contÃ­nuas da operaÃ§Ã£o.",
+      type: "OperaÃ§Ãµes",
       columns: [
         { id: "status", name: "Status", type: "status", category: "Essenciais", options: statusOptions },
-        { id: "owner", name: "Responsável", type: "person", category: "Colaboração", options: people },
+        { id: "owner", name: "ResponsÃ¡vel", type: "person", category: "ColaboraÃ§Ã£o", options: people },
         { id: "due", name: "Prazo", type: "date", category: "Planejamento" },
         { id: "priority", name: "Prioridade", type: "priority", category: "Planejamento", options: priorities },
         { id: "progress", name: "Progresso", type: "progress", category: "Dados" },
-        { id: "dependency", name: "Dependência", type: "dependency", category: "Avançado" },
+        { id: "dependency", name: "DependÃªncia", type: "dependency", category: "AvanÃ§ado" },
       ],
       groups: [
-        { id: cryptoId(), name: "Rotina", color: "#2f6fed", items: [makeItem("Revisar checklist semanal", "Em andamento", "Bruno Reis", "2026-07-19", "Média", 45, 0, "processo")] },
-        { id: cryptoId(), name: "Melhoria", color: "#00a36c", items: [makeItem("Reduzir tempo de handoff", "Backlog", "Eva Torres", "2026-07-25", "Alta", 15, 0, "operação")] },
+        { id: cryptoId(), name: "Rotina", color: "#2f6fed", items: [makeItem("Revisar checklist semanal", "Em andamento", "Bruno Reis", "2026-07-19", "MÃ©dia", 45, 0, "processo")] },
+        { id: cryptoId(), name: "Melhoria", color: "#00a36c", items: [makeItem("Reduzir tempo de handoff", "Backlog", "Eva Torres", "2026-07-25", "Alta", 15, 0, "operaÃ§Ã£o")] },
       ],
       automations: [],
-      activity: ["Modelo operações criado"],
+      activity: ["Modelo operaÃ§Ãµes criado"],
     }),
   },
   {
     id: "support",
     name: "Suporte ao cliente",
-    description: "Tickets, SLA, responsáveis e prioridade de atendimento.",
+    description: "Tickets, SLA, responsÃ¡veis e prioridade de atendimento.",
     create: (index) => ({
       id: cryptoId(),
       name: `Suporte ${index}`,
@@ -383,14 +383,14 @@ const boardTemplates: { id: string; name: string; description: string; create: (
       type: "Suporte",
       columns: [
         { id: "status", name: "Status", type: "status", category: "Essenciais", options: statusOptions },
-        { id: "owner", name: "Responsável", type: "person", category: "Colaboração", options: people },
+        { id: "owner", name: "ResponsÃ¡vel", type: "person", category: "ColaboraÃ§Ã£o", options: people },
         { id: "due", name: "SLA", type: "date", category: "Planejamento" },
         { id: "priority", name: "Severidade", type: "priority", category: "Planejamento", options: priorities },
-        { id: "email", name: "Cliente", type: "email", category: "Colaboração" },
+        { id: "email", name: "Cliente", type: "email", category: "ColaboraÃ§Ã£o" },
       ],
       groups: [
         { id: cryptoId(), name: "Novos", color: "#2f6fed", items: [makeItem("Erro no acesso ao painel", "Backlog", "Bruno Reis", "2026-07-17", "Alta", 5, 0, "bug")] },
-        { id: cryptoId(), name: "Em atendimento", color: "#d88a00", items: [makeItem("Dúvida sobre faturamento", "Em andamento", "Eva Torres", "2026-07-18", "Média", 40, 0, "financeiro")] },
+        { id: cryptoId(), name: "Em atendimento", color: "#d88a00", items: [makeItem("DÃºvida sobre faturamento", "Em andamento", "Eva Torres", "2026-07-18", "MÃ©dia", 40, 0, "financeiro")] },
       ],
       automations: [],
       activity: ["Modelo suporte criado"],
@@ -399,23 +399,23 @@ const boardTemplates: { id: string; name: string; description: string; create: (
   {
     id: "product",
     name: "Produto e roadmap",
-    description: "Features, bugs, discovery, esforço e entrega.",
+    description: "Features, bugs, discovery, esforÃ§o e entrega.",
     create: (index) => ({
       id: cryptoId(),
       name: `Produto ${index}`,
-      description: "Priorize discovery, desenvolvimento, bugs e lançamentos.",
+      description: "Priorize discovery, desenvolvimento, bugs e lanÃ§amentos.",
       type: "Produto",
       columns: [
         { id: "status", name: "Status", type: "status", category: "Essenciais", options: statusOptions },
-        { id: "owner", name: "PM/DRI", type: "person", category: "Colaboração", options: people },
+        { id: "owner", name: "PM/DRI", type: "person", category: "ColaboraÃ§Ã£o", options: people },
         { id: "due", name: "Entrega", type: "date", category: "Planejamento" },
         { id: "priority", name: "Impacto", type: "priority", category: "Planejamento", options: priorities },
-        { id: "progress", name: "Avanço", type: "progress", category: "Dados" },
-        { id: "relation", name: "?pico", type: "relation", category: "Avançado" },
+        { id: "progress", name: "AvanÃ§o", type: "progress", category: "Dados" },
+        { id: "relation", name: "TÃ³pico", type: "relation", category: "AvanÃ§ado" },
       ],
       groups: [
         { id: cryptoId(), name: "Discovery", color: "#6b55d9", items: [makeItem("Pesquisa de dashboards", "Backlog", "Ana Lima", "2026-07-26", "Alta", 20, 0, "discovery")] },
-        { id: cryptoId(), name: "Entrega", color: "#00a36c", items: [makeItem("Melhorar automações", "Em andamento", "Clara Nunes", "2026-07-30", "Crítica", 50, 0, "feature")] },
+        { id: cryptoId(), name: "Entrega", color: "#00a36c", items: [makeItem("Melhorar automaÃ§Ãµes", "Em andamento", "Clara Nunes", "2026-07-30", "CrÃ­tica", 50, 0, "feature")] },
       ],
       automations: [],
       activity: ["Modelo produto criado"],
@@ -424,22 +424,22 @@ const boardTemplates: { id: string; name: string; description: string; create: (
   {
     id: "finance",
     name: "Financeiro",
-    description: "Contas, valores, responsáveis e vencimentos.",
+    description: "Contas, valores, responsÃ¡veis e vencimentos.",
     create: (index) => ({
       id: cryptoId(),
       name: `Financeiro ${index}`,
-      description: "Acompanhe contas, contratos, vencimentos e responsáveis.",
+      description: "Acompanhe contas, contratos, vencimentos e responsÃ¡veis.",
       type: "Financeiro",
       columns: [
         { id: "status", name: "Status", type: "status", category: "Essenciais", options: statusOptions },
-        { id: "owner", name: "Responsável", type: "person", category: "Colaboração", options: people },
+        { id: "owner", name: "ResponsÃ¡vel", type: "person", category: "ColaboraÃ§Ã£o", options: people },
         { id: "due", name: "Vencimento", type: "date", category: "Planejamento" },
         { id: "priority", name: "Prioridade", type: "priority", category: "Planejamento", options: priorities },
         { id: "currency", name: "Valor", type: "currency", category: "Dados" },
       ],
       groups: [
         { id: cryptoId(), name: "A pagar", color: "#cc4d29", items: [makeItem("Assinatura ferramenta BI", "Backlog", "Diego Paiva", "2026-07-19", "Alta", 0, 2400, "recorrente")] },
-        { id: cryptoId(), name: "A receber", color: "#00a36c", items: [makeItem("Contrato Canal Sul", "Em andamento", "Ana Lima", "2026-07-22", "Média", 30, 18000, "receita")] },
+        { id: cryptoId(), name: "A receber", color: "#00a36c", items: [makeItem("Contrato Canal Sul", "Em andamento", "Ana Lima", "2026-07-22", "MÃ©dia", 30, 18000, "receita")] },
       ],
       automations: [],
       activity: ["Modelo financeiro criado"],
@@ -463,10 +463,10 @@ function makeItem(
     title,
     values: { status, owner, due, priority, progress, budget, tags },
     subitems: [
-      { id: `${id}-sub-next`, title: "Definir próximos passos", done: progress > 35 },
-      { id: `${id}-sub-update`, title: "Compartilhar atualização", done: progress > 80 },
+      { id: `${id}-sub-next`, title: "Definir prÃ³ximos passos", done: progress > 35 },
+      { id: `${id}-sub-update`, title: "Compartilhar atualizaÃ§Ã£o", done: progress > 80 },
     ],
-    comments: ["Atualização inicial criada para demonstração."],
+    comments: ["AtualizaÃ§Ã£o inicial criada para demonstraÃ§Ã£o."],
     updatedAt: "2026-07-15T12:00:00.000Z",
   };
 }
@@ -499,17 +499,17 @@ function textOr(value: unknown, fallback: string) {
 
 function repairText(value: string) {
   let text = value
-    .replaceAll("Conclu?do", "Concluído")
-    .replaceAll("Conclu?dos", "Concluídos")
-    .replaceAll("M?dia", "Média")
-    .replaceAll("Cr?tica", "Crítica")
-    .replaceAll("N?meros", "Números")
-    .replaceAll("Respons?veis", "Responsáveis")
-    .replaceAll("Automa??es", "Automações")
-    .replaceAll("m?dio", "médio")
-    .replaceAll("S?b", "Sáb");
+    .replaceAll("Conclu?do", "ConcluÃ­do")
+    .replaceAll("Conclu?dos", "ConcluÃ­dos")
+    .replaceAll("M?dia", "MÃ©dia")
+    .replaceAll("Cr?tica", "CrÃ­tica")
+    .replaceAll("N?meros", "NÃºmeros")
+    .replaceAll("Respons?veis", "ResponsÃ¡veis")
+    .replaceAll("Automa??es", "AutomaÃ§Ãµes")
+    .replaceAll("m?dio", "mÃ©dio")
+    .replaceAll("S?b", "SÃ¡b");
 
-  if (!/[ÃÂâ]/.test(text)) return text;
+  if (!/[ÃƒÃ‚Ã¢]/.test(text)) return text;
 
   try {
     const bytes = Uint8Array.from(Array.from(text, (char) => char.charCodeAt(0) & 255));
@@ -663,7 +663,7 @@ function spreadsheetRowsToBoard(rows: string[][], fileName: string): Board {
   const cleanedRows = rows
     .map((row) => row.map((cell) => repairText(String(cell ?? "")).trim()))
     .filter((row) => row.some(Boolean));
-  if (cleanedRows.length < 1) throw new Error("A planilha não possui dados para importar.");
+  if (cleanedRows.length < 1) throw new Error("A planilha nÃ£o possui dados para importar.");
 
   const headers = cleanedRows[0].map((header, index) => header || `Coluna ${index + 1}`);
   const dataRows = cleanedRows.slice(1);
@@ -762,7 +762,7 @@ async function readXlsxRows(file: File): Promise<string[][]> {
   const entries = await unzipXlsxEntries(await file.arrayBuffer());
   const sharedStrings = parseSharedStrings(entries.get("xl/sharedStrings.xml") ?? "");
   const sheetName = [...entries.keys()].filter((name) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(name)).sort()[0];
-  if (!sheetName) throw new Error("Não encontrei uma aba válida no XLSX.");
+  if (!sheetName) throw new Error("NÃ£o encontrei uma aba vÃ¡lida no XLSX.");
 
   const xml = entries.get(sheetName) ?? "";
   const documentXml = new DOMParser().parseFromString(xml, "application/xml");
@@ -789,7 +789,7 @@ async function unzipXlsxEntries(buffer: ArrayBuffer): Promise<Map<string, string
       break;
     }
   }
-  if (eocdOffset < 0) throw new Error("Arquivo XLSX inválido.");
+  if (eocdOffset < 0) throw new Error("Arquivo XLSX invÃ¡lido.");
 
   const entries = new Map<string, string>();
   const totalEntries = view.getUint16(eocdOffset + 10, true);
@@ -821,9 +821,9 @@ async function unzipXlsxEntries(buffer: ArrayBuffer): Promise<Map<string, string
 
 async function inflateZipData(data: Uint8Array, method: number): Promise<Uint8Array> {
   if (method === 0) return data;
-  if (method !== 8) throw new Error("Compactação do XLSX não suportada.");
+  if (method !== 8) throw new Error("CompactaÃ§Ã£o do XLSX nÃ£o suportada.");
   const Decompression = (globalThis as unknown as { DecompressionStream?: new (format: string) => TransformStream<Uint8Array, Uint8Array> }).DecompressionStream;
-  if (!Decompression) throw new Error("Seu navegador não consegue ler XLSX direto. Exporte a planilha como CSV e importe novamente.");
+  if (!Decompression) throw new Error("Seu navegador nÃ£o consegue ler XLSX direto. Exporte a planilha como CSV e importe novamente.");
   const stream = new Blob([data]).stream().pipeThrough(new Decompression("deflate-raw"));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
@@ -839,7 +839,7 @@ function readXlsxCell(cellNode: Element, sharedStrings: string[]) {
   if (type === "inlineStr") return cellNode.querySelector("is")?.textContent ?? "";
   const value = cellNode.querySelector("v")?.textContent ?? "";
   if (type === "s") return sharedStrings[Number(value)] ?? "";
-  if (type === "b") return value === "1" ? "Sim" : "Não";
+  if (type === "b") return value === "1" ? "Sim" : "NÃ£o";
   return value;
 }
 
@@ -848,7 +848,7 @@ function xlsxColumnIndex(column: string) {
 }
 
 function findTitleColumnIndex(headers: string[]) {
-  const candidates = ["item", "titulo", "título", "nome", "contato", "cliente", "empresa", "lead", "tarefa", "atividade"];
+  const candidates = ["item", "titulo", "tÃ­tulo", "nome", "contato", "cliente", "empresa", "lead", "tarefa", "atividade"];
   const found = headers.findIndex((header) => candidates.some((candidate) => normalizedText(header).includes(candidate)));
   return found >= 0 ? found : 0;
 }
@@ -879,7 +879,7 @@ function inferSpreadsheetColumnType(header: string, values: string[]): ColumnTyp
   if (["telefone", "celular", "whatsapp", "phone"].some((term) => normalized.includes(term))) return "phone";
   if (["data", "prazo", "contato", "follow"].some((term) => normalized.includes(term))) return "date";
   if (["progresso", "percentual", "%"].some((term) => normalized.includes(term))) return "progress";
-  if (["valor", "preco", "preço", "orcamento", "orçamento", "receita", "budget"].some((term) => normalized.includes(term))) return "number";
+  if (["valor", "preco", "preÃ§o", "orcamento", "orÃ§amento", "receita", "budget"].some((term) => normalized.includes(term))) return "number";
   if (normalized.includes("tag")) return "tags";
   const uniqueValues = uniqueFilledValues(filledValues);
   if (uniqueValues.length > 1 && uniqueValues.length <= 12 && uniqueValues.every((value) => value.length <= 36)) return "dropdown";
@@ -897,10 +897,10 @@ function optionsForImportedColumn(type: ColumnType, values: string[]) {
 }
 
 function categoryForColumnType(type: ColumnType) {
-  if (["person", "email", "phone", "file"].includes(type)) return "Colaboração";
+  if (["person", "email", "phone", "file"].includes(type)) return "ColaboraÃ§Ã£o";
   if (["date", "timeline", "duration", "priority"].includes(type)) return "Planejamento";
   if (["number", "currency", "progress", "rating", "formula"].includes(type)) return "Dados";
-  if (["dependency", "relation", "mirror"].includes(type)) return "Avançado";
+  if (["dependency", "relation", "mirror"].includes(type)) return "AvanÃ§ado";
   return "Essenciais";
 }
 
@@ -976,12 +976,12 @@ export default function Home() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedColumnIds, setSelectedColumnIds] = useState<string[]>([]);
   const [selectedRowIds, setSelectedRowIds] = useState<string[]>([]);
-  const [automationTrigger, setAutomationTrigger] = useState("Quando status mudar para Concluído");
+  const [automationTrigger, setAutomationTrigger] = useState("Quando status mudar para ConcluÃ­do");
   const [automationCondition, setAutomationCondition] = useState("Sempre");
-  const [automationAction, setAutomationAction] = useState("Registrar conclusão na atividade");
+  const [automationAction, setAutomationAction] = useState("Registrar conclusÃ£o na atividade");
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [syncStatus, setSyncStatus] = useState("Carregando dados...");
-  const [currentUser, setCurrentUser] = useState<SessionUser>({ email: "demo@flowdesk.local", name: "Usuário demo", role: "owner" });
+  const [currentUser, setCurrentUser] = useState<SessionUser>({ email: "demo@flowdesk.local", name: "UsuÃ¡rio demo", role: "owner" });
   const [presenceUsers, setPresenceUsers] = useState<PresenceUser[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const saveTimerRef = useRef<number | null>(null);
@@ -1019,7 +1019,7 @@ export default function Home() {
             setSyncStatus("Banco pronto, usando dados locais");
           }
         } else if (!cancelled) {
-          setSyncStatus("Banco indisponível, salvando localmente");
+          setSyncStatus("Banco indisponÃ­vel, salvando localmente");
         }
       } catch {
         if (!cancelled) setSyncStatus("Offline/local");
@@ -1091,7 +1091,7 @@ export default function Home() {
           skipNextSaveRef.current = true;
           setWorkspace(normalized);
           setActiveBoardId((current) => normalized.boards.some((candidate) => candidate.id === current) ? current : normalized.boards[0].id);
-          setSyncStatus("Atualizado por colaboração");
+          setSyncStatus("Atualizado por colaboraÃ§Ã£o");
         }
       } catch {
         // Local state remains authoritative while offline.
@@ -1136,9 +1136,13 @@ export default function Home() {
   }, [activeBoardId, currentUser, ready]);
 
   const board = workspace.boards.find((item) => item.id === activeBoardId) ?? workspace.boards[0];
+  const boardStatusOptions = useMemo(() => getStatusOptions(board), [board]);
   useEffect(() => {
     setSelectedColumnIds((current) => current.filter((columnId) => board.columns.some((column) => column.id === columnId)));
   }, [board.columns]);
+  useEffect(() => {
+    if (statusFilter !== "Todos" && !boardStatusOptions.includes(statusFilter)) setStatusFilter("Todos");
+  }, [boardStatusOptions, statusFilter]);
   const allItems = useMemo(() => board.groups.flatMap((group) => group.items.map((item) => ({ ...item, group }))), [board]);
   const filteredItems = useMemo(() => {
     return allItems.filter((item) => {
@@ -1188,7 +1192,7 @@ export default function Home() {
     const newBoard: Board = {
       id: cryptoId(),
       name: `Novo quadro ${workspace.boards.length + 1}`,
-      description: "Quadro flexível para organizar rotinas, entregas e prioridades.",
+      description: "Quadro flexÃ­vel para organizar rotinas, entregas e prioridades.",
       type: "Equipe",
       columns: board.columns,
       groups: [{ id: cryptoId(), name: "Novo grupo", color: "#2f6fed", items: [] }],
@@ -1219,7 +1223,7 @@ export default function Home() {
     ].filter(Boolean);
     const filter: SavedFilter = {
       id: cryptoId(),
-      name: nameParts.join(" · ") || `Filtro ${workspace.savedFilters.length + 1}`,
+      name: nameParts.join(" Â· ") || `Filtro ${workspace.savedFilters.length + 1}`,
       query,
       status: statusFilter,
       owner: ownerFilter,
@@ -1260,7 +1264,7 @@ export default function Home() {
     const clone: Board = {
       ...board,
       id: cryptoId(),
-      name: `${board.name} cópia`,
+      name: `${board.name} cÃ³pia`,
       groups: board.groups.map((group) => ({
         ...group,
         id: cryptoId(),
@@ -1303,7 +1307,7 @@ export default function Home() {
       const clone: Group = {
         ...source,
         id: cryptoId(),
-        name: `${source.name} cópia`,
+        name: `${source.name} cÃ³pia`,
         items: source.items.map((item) => cloneItem(item)),
       };
       return addActivity("Grupo duplicado", { ...current, groups: [...current.groups, clone] });
@@ -1364,7 +1368,7 @@ export default function Home() {
         ...current,
         groups: current.groups.map((group) => {
           const source = group.items.find((item) => item.id === itemId);
-          return source ?{ ...group, items: [...group.items, { ...cloneItem(source), title: `${source.title} cópia` }] } : group;
+          return source ?{ ...group, items: [...group.items, { ...cloneItem(source), title: `${source.title} cÃ³pia` }] } : group;
         }),
       }),
     );
@@ -1392,7 +1396,7 @@ export default function Home() {
         groups: current.groups.map((group) => ({
           ...group,
           items: group.items.flatMap((item) =>
-            selectedRowIds.includes(item.id) ? [item, { ...cloneItem(item), title: `${item.title} cópia` }] : [item],
+            selectedRowIds.includes(item.id) ? [item, { ...cloneItem(item), title: `${item.title} cÃ³pia` }] : [item],
           ),
         })),
       }),
@@ -1512,11 +1516,11 @@ export default function Home() {
           ),
         })),
       };
-      if (column.type === "status" && value === "Concluído") {
+      if (column.type === "status" && value === "ConcluÃ­do") {
         const completedAutomations = next.automations.filter(
-          (automation) => automation.active && automation.trigger === "Quando status mudar para Concluído",
+          (automation) => automation.active && automation.trigger === "Quando status mudar para ConcluÃ­do",
         );
-        const shouldMoveToExecution = completedAutomations.some((automation) => automation.action === "Mover para grupo Execução");
+        const shouldMoveToExecution = completedAutomations.some((automation) => automation.action === "Mover para grupo ExecuÃ§Ã£o");
         if (shouldMoveToExecution) {
           const movedItems = next.groups.flatMap((group) => group.items).filter((item) => bulkCellTargetIds.has(item.id));
           const executionGroupId = findExecutionGroupId(next);
@@ -1537,11 +1541,11 @@ export default function Home() {
           ...next,
           automations: next.automations.map((automation) =>
             completedAutomations.some((completed) => completed.id === automation.id)
-              ?{ ...automation, history: [`Status concluído acionado: ${automation.action}`, ...automation.history].slice(0, 8) }
+              ?{ ...automation, history: [`Status concluÃ­do acionado: ${automation.action}`, ...automation.history].slice(0, 8) }
               : automation,
           ),
         };
-        next = addActivity(`Automação acionada em ${bulkCellTargetIds.size} linha(s)`, next);
+        next = addActivity(`AutomaÃ§Ã£o acionada em ${bulkCellTargetIds.size} linha(s)`, next);
       } else if (bulkCellTargetIds.size > 1) {
         next = addActivity(`${bulkCellTargetIds.size} linha(s) atualizada(s) em ${column.name}`, next);
       }
@@ -1550,7 +1554,7 @@ export default function Home() {
   }
 
   function updateItemStatus(itemId: string, status: string) {
-    const statusColumn = board.columns.find((column) => column.id === "status") ?? { id: "status", name: "Status", type: "status" as const, category: "Essenciais", options: statusOptions };
+    const statusColumn = findStatusColumn(board) ?? { id: "status", name: "Status", type: "status" as const, category: "Essenciais", options: statusOptions };
     updateCell(itemId, statusColumn, status);
   }
 
@@ -1576,7 +1580,7 @@ export default function Home() {
       mirrorSource: template.type === "mirror" ? board.columns[0]?.id : template.mirrorSource,
     };
     patchBoard((current) =>
-      addActivity(`${column.name} adicionado à central de campos`, {
+      addActivity(`${column.name} adicionado Ã  central de campos`, {
         ...current,
         columns: [...current.columns, column],
         groups: current.groups.map((group) => ({
@@ -1607,19 +1611,35 @@ export default function Home() {
     }));
   }
 
-  function updateColumnOptionsAcrossBoards(sourceColumn: Column, options: string[]) {
+  function updateColumnOptionsAcrossBoards(sourceColumn: Column, options: string[], previousOptions = sourceColumn.options ?? []) {
     if (!canEdit || !options.length) return;
+    const nextOptions = uniqueOptions(options);
     setWorkspace((current) => ({
       ...current,
       boards: current.boards.map((candidateBoard) => {
-        const updatedColumns = candidateBoard.columns.map((column) =>
-          column.id === sourceColumn.id || (column.type === sourceColumn.type && column.name === sourceColumn.name)
-            ?{ ...column, options }
-            : column,
-        );
+        const matchedColumnIds = candidateBoard.columns
+          .filter((column) => columnsShareOptions(column, sourceColumn))
+          .map((column) => column.id);
+        const updatedColumns = candidateBoard.columns.map((column) => (matchedColumnIds.includes(column.id) ?{ ...column, options: nextOptions } : column));
+        const updatedGroups = candidateBoard.groups.map((group) => ({
+          ...group,
+          items: group.items.map((item) => {
+            const nextValues = { ...item.values };
+            let changed = false;
+            for (const columnId of matchedColumnIds) {
+              const currentValue = nextValues[columnId];
+              const nextValue = reconcileOptionValue(currentValue, previousOptions, nextOptions);
+              if (nextValue !== currentValue) {
+                nextValues[columnId] = nextValue;
+                changed = true;
+              }
+            }
+            return changed ?{ ...item, values: nextValues, updatedAt: new Date().toISOString() } : item;
+          }),
+        }));
         return candidateBoard.id === board.id
-          ? addActivity(`Opções de ${sourceColumn.name} atualizadas`, { ...candidateBoard, columns: updatedColumns })
-          : { ...candidateBoard, columns: updatedColumns };
+          ? addActivity(`Opcoes de ${sourceColumn.name} atualizadas`, { ...candidateBoard, columns: updatedColumns, groups: updatedGroups })
+          : { ...candidateBoard, columns: updatedColumns, groups: updatedGroups };
       }),
     }));
   }
@@ -1628,7 +1648,7 @@ export default function Home() {
     const source = board.columns.find((column) => column.id === columnId);
     if (!source) return;
     const id = `${source.type}-${cryptoId().slice(0, 5)}`;
-    const column: Column = { ...source, id, name: `${source.name} cópia` };
+    const column: Column = { ...source, id, name: `${source.name} cÃ³pia` };
     patchBoard((current) =>
       addActivity("Coluna duplicada", {
         ...current,
@@ -1688,7 +1708,7 @@ export default function Home() {
         const source = next.columns.find((column) => column.id === columnId);
         if (!source) return;
         const id = `${source.type}-${cryptoId().slice(0, 5)}`;
-        const column: Column = { ...source, id, name: `${source.name} cópia` };
+        const column: Column = { ...source, id, name: `${source.name} cÃ³pia` };
         next = {
           ...next,
           columns: [...next.columns, column],
@@ -1741,12 +1761,12 @@ export default function Home() {
   }
 
   function deleteAutomation(automationId: string) {
-    patchBoard((current) => addActivity("Automação removida", { ...current, automations: current.automations.filter((automation) => automation.id !== automationId) }));
+    patchBoard((current) => addActivity("AutomaÃ§Ã£o removida", { ...current, automations: current.automations.filter((automation) => automation.id !== automationId) }));
   }
 
   function addAutomation(trigger: string, action: string, condition = "Sempre") {
     patchBoard((current) =>
-      addActivity("Automação criada", {
+      addActivity("AutomaÃ§Ã£o criada", {
         ...current,
         automations: [
           ...current.automations,
@@ -1783,8 +1803,8 @@ export default function Home() {
               nextComments.unshift(`Alerta interno: ${automation.trigger} (${today})`);
               itemChanged = true;
             }
-            if (automation.action === "Registrar conclusão na atividade") {
-              nextComments.unshift(`Conclusão registrada automaticamente em ${today}`);
+            if (automation.action === "Registrar conclusÃ£o na atividade") {
+              nextComments.unshift(`ConclusÃ£o registrada automaticamente em ${today}`);
               itemChanged = true;
             }
             if (automation.action === "Atribuir Ana Lima" && nextValues.owner !== "Ana Lima") {
@@ -1799,7 +1819,7 @@ export default function Home() {
               nextValues.status = "Travado";
               itemChanged = true;
             }
-            if (automation.action === "Mover para grupo Execução") {
+            if (automation.action === "Mover para grupo ExecuÃ§Ã£o") {
               moveToExecutionIds.add(item.id);
               itemChanged = true;
             }
@@ -1839,11 +1859,11 @@ export default function Home() {
         groups: groupsWithRecurringItems,
         automations: current.automations.map((automation) =>
           automation.active
-            ?{ ...automation, history: [`Verificação executada: ${changedItems + recurringItems.length} ação(ões)`, ...automation.history].slice(0, 8) }
+            ?{ ...automation, history: [`VerificaÃ§Ã£o executada: ${changedItems + recurringItems.length} aÃ§Ã£o(Ãµes)`, ...automation.history].slice(0, 8) }
             : automation,
         ),
       };
-      return addActivity(`Automações verificadas: ${changedItems + recurringItems.length} ação(ões)`, next);
+      return addActivity(`AutomaÃ§Ãµes verificadas: ${changedItems + recurringItems.length} aÃ§Ã£o(Ãµes)`, next);
     });
   }
 
@@ -1904,7 +1924,7 @@ export default function Home() {
   function addComment(itemId: string, comment: string) {
     if (!comment.trim()) return;
     patchBoard((current) =>
-      addActivity("Comentário adicionado", {
+      addActivity("ComentÃ¡rio adicionado", {
         ...current,
         groups: current.groups.map((group) => ({
           ...group,
@@ -1944,7 +1964,7 @@ export default function Home() {
         setView("followup");
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Não foi possível importar este arquivo.";
+      const message = error instanceof Error ? error.message : "NÃ£o foi possÃ­vel importar este arquivo.";
       alert(message);
     }
     event.target.value = "";
@@ -1960,12 +1980,12 @@ export default function Home() {
       >
         {sidebarCollapsed ? ">" : "<"}
       </button>
-      <aside className="sidebar" aria-label="Navegação do workspace">
+      <aside className="sidebar" aria-label="NavegaÃ§Ã£o do workspace">
         <div className="brand">
           <span className="brand-mark">F</span>
           <div>
             <strong>{workspace.name}</strong>
-            <small>organização operacional</small>
+            <small>organizaÃ§Ã£o operacional</small>
           </div>
         </div>
         <button className="primary full" onClick={addBoard} disabled={!canManageStructure} title="Criar quadro">
@@ -2021,7 +2041,7 @@ export default function Home() {
               value={board.description}
               onChange={(event) => patchBoard((current) => ({ ...current, description: event.target.value }))}
               disabled={!canEdit}
-              aria-label="Descrição do quadro"
+              aria-label="DescriÃ§Ã£o do quadro"
             />
           </div>
           <div className="top-actions">
@@ -2033,7 +2053,7 @@ export default function Home() {
           </div>
         </header>
 
-        <div className="board-view-tabs tabs" role="tablist" aria-label="Visualizações do quadro">
+        <div className="board-view-tabs tabs" role="tablist" aria-label="VisualizaÃ§Ãµes do quadro">
           {viewOptions.map((option) => (
             <button key={option.id} className={view === option.id ?"active" : ""} onClick={() => setView(option.id)} role="tab">
               <Icon name={option.icon} /> {option.label}
@@ -2048,9 +2068,9 @@ export default function Home() {
             <div className={`filter-popover ${filtersOpen ? "open" : ""}`}>
             <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filtrar por status">
               <option>Todos</option>
-              {statusOptions.map((status) => <option key={status}>{status}</option>)}
+              {boardStatusOptions.map((status) => <option key={status}>{status}</option>)}
             </select>
-            <select value={ownerFilter} onChange={(event) => setOwnerFilter(event.target.value)} aria-label="Filtrar por responsável">
+            <select value={ownerFilter} onChange={(event) => setOwnerFilter(event.target.value)} aria-label="Filtrar por responsÃ¡vel">
               <option>Todos</option>
               {people.map((person) => <option key={person}>{person}</option>)}
             </select>
@@ -2059,7 +2079,7 @@ export default function Home() {
               {priorities.map((priority) => <option key={priority}>{priority}</option>)}
             </select>
             <select value={sortMode} onChange={(event) => setSortMode(event.target.value as SortMode)} aria-label="Ordenar itens">
-              <option value="updated">Atualização</option>
+              <option value="updated">AtualizaÃ§Ã£o</option>
               <option value="due">Prazo</option>
               <option value="priority">Prioridade</option>
               <option value="progress">Progresso</option>
@@ -2074,17 +2094,17 @@ export default function Home() {
             </div>
             </div>
             <button onClick={saveCurrentFilter} disabled={!canEdit} title="Salvar filtro atual">Salvar filtro</button>
-            <button onClick={() => setAutomationPanel(true)} disabled={!canEdit} title="Abrir automações">Automações</button>
+            <button onClick={() => setAutomationPanel(true)} disabled={!canEdit} title="Abrir automaÃ§Ãµes">AutomaÃ§Ãµes</button>
           </div>
         </div>
 
-        {!canEdit && <div className="permission-banner">Modo visualização: altere o papel para Owner ou Editor para editar este workspace.</div>}
+        {!canEdit && <div className="permission-banner">Modo visualizaÃ§Ã£o: altere o papel para Owner ou Editor para editar este workspace.</div>}
 
         <div className="saved-filters" aria-label="Filtros salvos">
           {workspace.savedFilters.map((filter) => (
             <span key={filter.id}>
               <button onClick={() => applySavedFilter(filter)}>{filter.name}</button>
-              <button onClick={() => deleteSavedFilter(filter.id)} title="Excluir filtro">?</button>
+              <button onClick={() => deleteSavedFilter(filter.id)} title="Excluir filtro" aria-label="Excluir filtro"><TrashIcon /></button>
             </span>
           ))}
         </div>
@@ -2128,10 +2148,10 @@ export default function Home() {
                 onDeleteGroup={deleteGroup}
               />
             )}
-            {view === "kanban" && <KanbanView items={filteredItems} onSelectItem={setSelectedItemId} onStatusChange={updateItemStatus} />}
+            {view === "kanban" && <KanbanView board={board} items={filteredItems} onSelectItem={setSelectedItemId} onStatusChange={updateItemStatus} />}
             {view === "calendar" && <CalendarView items={filteredItems} onSelectItem={setSelectedItemId} />}
-            {view === "timeline" && <TimelineView items={filteredItems} />}
-            {view === "cards" && <CardsView items={filteredItems} onSelectItem={setSelectedItemId} />}
+            {view === "timeline" && <TimelineView board={board} items={filteredItems} />}
+            {view === "cards" && <CardsView board={board} items={filteredItems} onSelectItem={setSelectedItemId} />}
             {view === "followup" && <FollowUpView board={board} items={filteredItems} onSelectItem={setSelectedItemId} />}
             {view === "analytics" && <AnalyticsView board={board} items={filteredItems} widgets={workspace.dashboardWidgets} onToggleWidget={toggleWidget} />}
           </div>
@@ -2163,20 +2183,20 @@ export default function Home() {
                     input.value = "";
                   }}
                 >
-                  <input name="comment" placeholder="Adicionar comentário..." disabled={!canEdit} />
+                  <input name="comment" placeholder="Adicionar comentÃ¡rio..." disabled={!canEdit} />
                   <button disabled={!canEdit}>Enviar</button>
                 </form>
                 {selectedItem.subitems.map((subitem) => (
                   <label key={subitem.id} className="check-row">
                     <input type="checkbox" checked={subitem.done} disabled={!canEdit} onChange={() => toggleSubitem(selectedItem.id, subitem.id)} />
                     <input value={subitem.title} disabled={!canEdit} onChange={(event) => updateSubitemTitle(selectedItem.id, subitem.id, event.target.value)} aria-label="Nome do subitem" />
-                    <button onClick={() => deleteSubitem(selectedItem.id, subitem.id)} disabled={!canEdit} title="Excluir subitem">?</button>
+                    <button onClick={() => deleteSubitem(selectedItem.id, subitem.id)} disabled={!canEdit} title="Excluir subitem" aria-label="Excluir subitem"><TrashIcon /></button>
                   </label>
                 ))}
-                <p>{selectedItem.comments[0] ?? "Sem comentários ainda."}</p>
+                <p>{selectedItem.comments[0] ?? "Sem comentÃ¡rios ainda."}</p>
               </div>
             ) : (
-              <p className="muted">Selecione um item para ver subitens, comentários e detalhes.</p>
+              <p className="muted">Selecione um item para ver subitens, comentÃ¡rios e detalhes.</p>
             )}
           </aside>)}
         </section>
@@ -2233,7 +2253,7 @@ export default function Home() {
       {columnPanel && (
         <Panel title="Central de campos" onClose={() => setColumnPanel(false)}>
           <div className="catalog">
-            {["Essenciais", "Colaboração", "Planejamento", "Dados", "Avançado"].map((category) => (
+            {["Essenciais", "ColaboraÃ§Ã£o", "Planejamento", "Dados", "AvanÃ§ado"].map((category) => (
               <section key={category}>
                 <h3>{category}</h3>
                 {columnCatalog.filter((column) => column.category === category).map((column) => (
@@ -2262,8 +2282,8 @@ export default function Home() {
       )}
 
       {automationPanel && (
-        <Panel title="Automações" onClose={() => setAutomationPanel(false)}>
-          <button className="primary full" onClick={runAutomations} disabled={!canEdit}>Executar verificação agora</button>
+        <Panel title="AutomaÃ§Ãµes" onClose={() => setAutomationPanel(false)}>
+          <button className="primary full" onClick={runAutomations} disabled={!canEdit}>Executar verificaÃ§Ã£o agora</button>
           <div className="automation-composer">
             <label>
               Quando
@@ -2278,21 +2298,21 @@ export default function Home() {
               </select>
             </label>
             <label>
-              Então
+              EntÃ£o
               <select value={automationAction} onChange={(event) => setAutomationAction(event.target.value)}>
                 {automationActions.map((action) => <option key={action}>{action}</option>)}
               </select>
             </label>
-            <button onClick={() => addAutomation(automationTrigger, automationAction, automationCondition)} disabled={!canEdit}>Criar automação</button>
+            <button onClick={() => addAutomation(automationTrigger, automationAction, automationCondition)} disabled={!canEdit}>Criar automaÃ§Ã£o</button>
           </div>
           <div className="automation-builder">
             {[
-              ["Quando status mudar para Concluído", "Registrar conclusão na atividade"],
+              ["Quando status mudar para ConcluÃ­do", "Registrar conclusÃ£o na atividade"],
               ["Quando data chegar", "Registrar alerta interno"],
               ["Quando item for criado", "Atribuir Ana Lima"],
-              ["Quando prioridade for Crítica", "Alterar status para Em andamento"],
+              ["Quando prioridade for CrÃ­tica", "Alterar status para Em andamento"],
               ["Quando status estiver Travado", "Atribuir Ana Lima"],
-              ["Quando progresso chegar a 100%", "Mover para grupo Execução"],
+              ["Quando progresso chegar a 100%", "Mover para grupo ExecuÃ§Ã£o"],
             ].map(([trigger, action]) => (
               <button key={trigger} onClick={() => addAutomation(trigger, action)} disabled={!canEdit}>
                 <strong>{trigger}</strong>
@@ -2307,9 +2327,9 @@ export default function Home() {
                   <input type="checkbox" checked={automation.active} disabled={!canEdit} onChange={() => toggleAutomation(automation.id)} />
                   <span>{automation.name}</span>
                 </label>
-                <p>{automation.trigger} · se {automation.condition ?? "Sempre"} &rarr; {automation.action}</p>
-                <button className="danger" onClick={() => deleteAutomation(automation.id)} disabled={!canEdit}>Excluir automação</button>
-                <small>{automation.history[0] ?? "Sem execuções registradas"}</small>
+                <p>{automation.trigger} Â· se {automation.condition ?? "Sempre"} &rarr; {automation.action}</p>
+                <button className="danger" onClick={() => deleteAutomation(automation.id)} disabled={!canEdit}>Excluir automaÃ§Ã£o</button>
+                <small>{automation.history[0] ?? "Sem execuÃ§Ãµes registradas"}</small>
               </article>
             ))}
           </div>
@@ -2322,7 +2342,7 @@ export default function Home() {
 const viewOptions: { id: ViewMode; label: string; icon: IconName }[] = [
   { id: "table", label: "Tabela", icon: "table" },
   { id: "kanban", label: "Kanban", icon: "kanban" },
-  { id: "calendar", label: "Calendário", icon: "calendar" },
+  { id: "calendar", label: "CalendÃ¡rio", icon: "calendar" },
   { id: "timeline", label: "Timeline", icon: "timeline" },
   { id: "cards", label: "Cards", icon: "cards" },
   { id: "followup", label: "Follow Up", icon: "followup" },
@@ -2364,17 +2384,42 @@ function GripIcon({ compact = false }: { compact?: boolean }) {
   );
 }
 
+function PencilIcon() {
+  return (
+    <svg className="mini-icon" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M3 11.5 2.5 14l2.5-.5 7.2-7.2-2-2L3 11.5Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m9.5 4 2 2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg className="mini-icon" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg className="mini-icon" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M3 4h10M6 4V3h4v1M5 6l.5 7h5L11 6" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function defaultValue(column: Column) {
-  if (column.type === "status") return column.options?.[0] ?? "Backlog";
-  if (column.type === "person") return column.options?.[0] ?? people[0];
+  if (column.type === "status") return getColumnOptions(column)[0] ?? "Backlog";
+  if (column.type === "person") return getColumnOptions(column)[0] ?? people[0];
   if (column.type === "date") return new Date().toISOString().slice(0, 10);
-  if (column.type === "priority") return column.options?.[0] ?? "Média";
-  if (column.type === "dropdown") return column.options?.[0] ?? "";
+  if (column.type === "priority") return getColumnOptions(column)[0] ?? "Média";
+  if (column.type === "dropdown") return getColumnOptions(column)[0] ?? "";
   if (column.type === "duration") return 1;
   if (column.type === "progress" || column.type === "number" || column.type === "rating" || column.type === "currency") return 0;
   if (column.type === "checkbox") return false;
   if (column.type === "formula") return "Calculado automaticamente";
-  if (column.type === "mirror") return "Espelho configurável";
+  if (column.type === "mirror") return "Espelho configurÃ¡vel";
   return "";
 }
 
@@ -2444,18 +2489,18 @@ function automationMatches(automation: Automation, item: Item, today: string) {
 
 function triggerMatches(trigger: string, item: Item, today: string) {
   if (trigger === "Quando data chegar") return Boolean(item.values.due) && String(item.values.due) <= today;
-  if (trigger === "Quando prioridade for Crítica") return item.values.priority === "Crítica";
+  if (trigger === "Quando prioridade for CrÃ­tica") return item.values.priority === "CrÃ­tica";
   if (trigger === "Quando status estiver Travado") return item.values.status === "Travado";
   if (trigger === "Quando progresso chegar a 100%") return Number(item.values.progress) >= 100;
-  if (trigger === "Quando status mudar para Concluído") return item.values.status === "Concluído";
+  if (trigger === "Quando status mudar para ConcluÃ­do") return item.values.status === "ConcluÃ­do";
   return false;
 }
 
 function conditionMatches(condition: string, item: Item, today: string) {
-  if (condition === "Status não for Concluído") return item.values.status !== "Concluído";
-  if (condition === "Prioridade for Alta ou Crítica") return ["Alta", "Crítica"].includes(String(item.values.priority));
+  if (condition === "Status nÃ£o for ConcluÃ­do") return item.values.status !== "ConcluÃ­do";
+  if (condition === "Prioridade for Alta ou CrÃ­tica") return ["Alta", "CrÃ­tica"].includes(String(item.values.priority));
   if (condition === "Prazo estiver vencido") return Boolean(item.values.due) && String(item.values.due) < today;
-  if (condition === "Responsável estiver vazio") return !item.values.owner;
+  if (condition === "ResponsÃ¡vel estiver vazio") return !item.values.owner;
   return true;
 }
 
@@ -2528,7 +2573,7 @@ function TableView({
   onSelectItem: (itemId: string) => void;
   onRemoveColumn: (columnId: string) => void;
   onUpdateColumn: (columnId: string, patch: Partial<Column>) => void;
-  onUpdateColumnOptions: (column: Column, options: string[]) => void;
+  onUpdateColumnOptions: (column: Column, options: string[], previousOptions?: string[]) => void;
   onReorderColumn: (sourceColumnId: string, targetColumnId: string) => void;
   onUpdateGroup: (groupId: string, patch: Partial<Pick<Group, "name" | "color">>) => void;
   onDuplicateGroup: (groupId: string) => void;
@@ -2686,13 +2731,13 @@ function TableView({
           <div className="data-table">
             <div className="table-row table-head" style={{ gridTemplateColumns }}>
               <div className="item-head">
-                <label className="row-check" title="Selecionar linhas visíveis">
+                <label className="row-check" title="Selecionar linhas visÃ­veis">
                   <input
                     type="checkbox"
                     checked={allVisibleSelected}
                     disabled={!editable || !visibleItemIds.length}
                     onChange={() => onToggleAllVisibleRows(visibleItemIds)}
-                    aria-label="Selecionar linhas visíveis"
+                    aria-label="Selecionar linhas visÃ­veis"
                   />
                 </label>
                 <span>Item</span>
@@ -2747,7 +2792,7 @@ function TableView({
                       disabled={!editable}
                       onChange={(event) => onUpdateColumn(column.id, { formula: event.target.value })}
                       title="Use campos entre chaves, como {progress} * {budget} / 100"
-                      aria-label="Fórmula da coluna"
+                      aria-label="FÃ³rmula da coluna"
                     />
                   )}
                   {column.type === "mirror" && (
@@ -2780,7 +2825,7 @@ function TableView({
                   aria-label="Adicionar coluna"
                 >
                   <option value="" disabled>+ Campo</option>
-                  {["Essenciais", "Colaboração", "Planejamento", "Dados", "Avançado"].map((category) => (
+                  {["Essenciais", "ColaboraÃ§Ã£o", "Planejamento", "Dados", "AvanÃ§ado"].map((category) => (
                     <optgroup key={category} label={category}>
                       {columnCatalog.filter((column) => column.category === category).map((column) => (
                         <option key={column.id} value={column.id}>{column.name}</option>
@@ -2834,6 +2879,7 @@ function TableView({
                     value={item.values[column.id]}
                     disabled={!editable}
                     onChange={(value) => onUpdateCell(item.id, column, value)}
+                    onUpdateColumnOptions={onUpdateColumnOptions}
                   />
                 ))}
                 <div className="blank-cell blank-column-cell">Novo campo</div>
@@ -2884,6 +2930,48 @@ function parseColumnOptions(value: string) {
     .filter(Boolean);
 }
 
+function uniqueOptions(options: string[]) {
+  const seen = new Set<string>();
+  return options
+    .map((option) => repairText(String(option)).trim())
+    .filter((option) => {
+      const key = normalizedText(option);
+      if (!option || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+function columnsShareOptions(column: Column, sourceColumn: Column) {
+  if (column.id === sourceColumn.id) return true;
+  if (sourceColumn.type === "status" && column.type === "status") return true;
+  if (sourceColumn.type === "priority" && column.type === "priority") return true;
+  if (sourceColumn.type === "person" && column.type === "person") return true;
+  return column.type === sourceColumn.type && normalizedText(column.name) === normalizedText(sourceColumn.name);
+}
+
+function reconcileOptionValue(value: unknown, previousOptions: string[], nextOptions: string[]) {
+  const currentValue = String(value ?? "");
+  const oldIndex = previousOptions.findIndex((option) => normalizedText(option) === normalizedText(currentValue));
+  if (oldIndex >= 0) return nextOptions[oldIndex] ?? nextOptions[0] ?? "";
+  return nextOptions.some((option) => normalizedText(option) === normalizedText(currentValue)) ? currentValue : currentValue;
+}
+
+function getColumnOptions(column: Column) {
+  const configured = uniqueOptions(column.options ?? []);
+  if (configured.length) return configured;
+  if (column.type === "status") return statusOptions;
+  if (column.type === "person") return people;
+  if (column.type === "priority") return priorities;
+  if (column.type === "dropdown") return ["Opcao A", "Opcao B"];
+  return [];
+}
+
+function getStatusOptions(board: Board) {
+  const statusColumn = findStatusColumn(board);
+  return statusColumn ? getColumnOptions(statusColumn) : statusOptions;
+}
+
 function ColumnOptionsEditor({
   column,
   editable,
@@ -2891,7 +2979,7 @@ function ColumnOptionsEditor({
 }: {
   column: Column;
   editable: boolean;
-  onUpdateColumnOptions: (column: Column, options: string[]) => void;
+  onUpdateColumnOptions: (column: Column, options: string[], previousOptions?: string[]) => void;
 }) {
   const [draftOptions, setDraftOptions] = useState<string[]>(column.options ?? []);
   const [newOption, setNewOption] = useState("");
@@ -2911,10 +2999,11 @@ function ColumnOptionsEditor({
   }
 
   function commitOptions(options: string[]) {
-    const parsed = options.map((option) => option.trim()).filter(Boolean);
+    const parsed = uniqueOptions(options);
     if (!parsed.length) return;
+    const previousOptions = column.options ?? [];
     setDraftOptions(parsed);
-    onUpdateColumnOptions(column, parsed);
+    onUpdateColumnOptions(column, parsed, previousOptions);
   }
 
   function updateOption(index: number, value: string) {
@@ -2941,9 +3030,6 @@ function ColumnOptionsEditor({
 
   return (
     <div className={`column-options-list ${editMode ? "editing" : ""}`}>
-      <button className="column-menu-edit" type="button" disabled={!editable} onClick={() => (editMode ? finishEditing() : setEditMode(true))}>
-        {editMode ? "Salvar opcoes" : "Editar"}
-      </button>
       {draftOptions.map((option, index) =>
         editMode ? (
           <label className="option-row" key={`${column.id}-${index}`}>
@@ -2984,6 +3070,149 @@ function ColumnOptionsEditor({
           />
         </label>
       )}
+      <button className="column-menu-edit" type="button" disabled={!editable} onClick={() => (editMode ? finishEditing() : setEditMode(true))}>
+        {editMode ? "Salvar opcoes" : <><PencilIcon /> Editar</>}
+      </button>
+    </div>
+  );
+}
+
+function DropdownCell({
+  column,
+  value,
+  disabled,
+  onChange,
+  onUpdateColumnOptions,
+}: {
+  column: Column;
+  value: string;
+  disabled?: boolean;
+  onChange: (value: string) => void;
+  onUpdateColumnOptions: (column: Column, options: string[], previousOptions?: string[]) => void;
+}) {
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [draftOptions, setDraftOptions] = useState<string[]>(getColumnOptions(column));
+  const [newOption, setNewOption] = useState("");
+  const options = getColumnOptions(column);
+  const displayValue = value || options[0] || "Selecionar";
+
+  useEffect(() => {
+    setDraftOptions(options);
+    setNewOption("");
+  }, [column.id, column.options]);
+
+  useEffect(() => {
+    if (!open) return;
+    function closeOnOutsideClick(event: MouseEvent) {
+      if (!menuRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+        setEditMode(false);
+      }
+    }
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    return () => document.removeEventListener("mousedown", closeOnOutsideClick);
+  }, [open]);
+
+  function commitOptions(nextDraft: string[]) {
+    const nextOptions = uniqueOptions(nextDraft);
+    if (!nextOptions.length) return;
+    const previousOptions = column.options ?? [];
+    setDraftOptions(nextOptions);
+    onUpdateColumnOptions(column, nextOptions, previousOptions);
+    if (!nextOptions.some((option) => normalizedText(option) === normalizedText(value))) {
+      onChange(nextOptions[0]);
+    }
+  }
+
+  function updateOption(index: number, option: string) {
+    setDraftOptions((current) => current.map((currentOption, optionIndex) => (optionIndex === index ? option : currentOption)));
+  }
+
+  function finishOptionEdit() {
+    const extraOptions = parseColumnOptions(newOption);
+    commitOptions(extraOptions.length ? [...draftOptions, ...extraOptions] : draftOptions);
+    setNewOption("");
+  }
+
+  function removeOption(index: number) {
+    const nextOptions = draftOptions.filter((_, optionIndex) => optionIndex !== index);
+    commitOptions(nextOptions);
+  }
+
+  function addNewOption() {
+    const extraOptions = parseColumnOptions(newOption);
+    if (!extraOptions.length) return;
+    commitOptions([...draftOptions, ...extraOptions]);
+    setNewOption("");
+  }
+
+  return (
+    <div className={`dropdown-cell ${column.type}`} ref={menuRef}>
+      <button type="button" className="dropdown-cell-trigger" disabled={disabled} onClick={() => setOpen((current) => !current)}>
+        <span>{displayValue}</span>
+        <SortIcon direction={open ? "asc" : "desc"} />
+      </button>
+      {open && (
+        <div className={`dropdown-cell-menu ${editMode ? "editing" : ""}`}>
+          {draftOptions.map((option, index) =>
+            editMode ? (
+              <label className="dropdown-option-edit" key={`${column.id}-${index}`}>
+                <input
+                  value={option}
+                  disabled={disabled}
+                  onChange={(event) => updateOption(index, event.target.value)}
+                  onBlur={finishOptionEdit}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      finishOptionEdit();
+                    }
+                  }}
+                  aria-label={`Editar opcao ${option}`}
+                />
+                <button type="button" disabled={disabled || draftOptions.length === 1} onMouseDown={(event) => event.preventDefault()} onClick={() => removeOption(index)} title="Excluir opcao">
+                  <CloseIcon />
+                </button>
+              </label>
+            ) : (
+              <button
+                type="button"
+                className={normalizedText(option) === normalizedText(value) ? "selected" : ""}
+                key={`${column.id}-${index}`}
+                onClick={() => {
+                  onChange(option);
+                  setOpen(false);
+                }}
+              >
+                {option}
+              </button>
+            ),
+          )}
+          {editMode && (
+            <label className="dropdown-option-edit blank-option-row">
+              <input
+                value={newOption}
+                disabled={disabled}
+                placeholder="+ Nova opcao"
+                onChange={(event) => setNewOption(event.target.value)}
+                onBlur={addNewOption}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    addNewOption();
+                  }
+                }}
+                aria-label={`Nova opcao de ${column.name}`}
+              />
+            </label>
+          )}
+          <button type="button" className="dropdown-edit-action" disabled={disabled} onClick={() => (editMode ? finishOptionEdit() : setEditMode(true))}>
+            <PencilIcon /> {editMode ? "Concluir" : "Editar"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -2995,6 +3224,7 @@ function CellEditor({
   value,
   disabled,
   onChange,
+  onUpdateColumnOptions,
 }: {
   board: Board;
   column: Column;
@@ -3002,13 +3232,10 @@ function CellEditor({
   value: string | number | boolean;
   disabled?: boolean;
   onChange: (value: string | number | boolean) => void;
+  onUpdateColumnOptions: (column: Column, options: string[], previousOptions?: string[]) => void;
 }) {
   if (column.type === "status" || column.type === "person" || column.type === "priority" || column.type === "dropdown") {
-    return (
-      <select value={String(value ?? "")} disabled={disabled} onChange={(event) => onChange(event.target.value)} className={`cell-select ${column.type}`}>
-        {(column.options ?? []).map((option) => <option key={option}>{option}</option>)}
-      </select>
-    );
+    return <DropdownCell column={column} value={String(value ?? "")} disabled={disabled} onChange={onChange} onUpdateColumnOptions={onUpdateColumnOptions} />;
   }
   if (column.type === "checkbox") {
     return <input type="checkbox" checked={Boolean(value)} disabled={disabled} onChange={(event) => onChange(event.target.checked)} aria-label={column.name} />;
@@ -3113,7 +3340,7 @@ function FileCell({
       if (!response.ok || !payload.file) throw new Error(payload.error ?? "Falha ao enviar arquivo.");
       onChange(JSON.stringify(payload.file));
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Não foi possível enviar o arquivo.");
+      alert(error instanceof Error ? error.message : "NÃ£o foi possÃ­vel enviar o arquivo.");
     } finally {
       setUploading(false);
     }
@@ -3135,7 +3362,7 @@ function FileCell({
       </button>
       {file && (
         <button type="button" disabled={disabled || uploading} onClick={() => onChange("")} title="Remover anexo">
-          ?
+          <CloseIcon />
         </button>
       )}
     </div>
@@ -3162,7 +3389,7 @@ function formatFileSize(size: number) {
 function formatCellDisplay(value: unknown) {
   const file = typeof value === "string" ? parseUploadedFile(value) : null;
   if (file) return file.name;
-  if (typeof value === "boolean") return value ? "Sim" : "Não";
+  if (typeof value === "boolean") return value ? "Sim" : "NÃ£o";
   return String(value ?? "");
 }
 
@@ -3278,10 +3505,12 @@ class FormulaParser {
   }
 }
 
-function KanbanView({ items, onSelectItem, onStatusChange }: { items: (Item & { group: Group })[]; onSelectItem: (itemId: string) => void; onStatusChange: (itemId: string, status: string) => void }) {
+function KanbanView({ board, items, onSelectItem, onStatusChange }: { board: Board; items: (Item & { group: Group })[]; onSelectItem: (itemId: string) => void; onStatusChange: (itemId: string, status: string) => void }) {
+  const statusColumn = findStatusColumn(board);
+  const statuses = getStatusOptions(board);
   return (
     <div className="kanban">
-      {statusOptions.map((status) => (
+      {statuses.map((status) => (
         <section
           key={status}
           onDragOver={(event) => event.preventDefault()}
@@ -3291,8 +3520,8 @@ function KanbanView({ items, onSelectItem, onStatusChange }: { items: (Item & { 
           }}
         >
           <h3>{status}</h3>
-          {items.filter((item) => item.values.status === status).map((item) => (
-            <TaskCard key={item.id} item={item} onSelectItem={onSelectItem} onStatusChange={onStatusChange} />
+          {items.filter((item) => statusValueForItem(item, statusColumn) === status).map((item) => (
+            <TaskCard key={item.id} board={board} item={item} onSelectItem={onSelectItem} onStatusChange={onStatusChange} />
           ))}
         </section>
       ))}
@@ -3319,7 +3548,7 @@ function CalendarView({ items, onSelectItem }: { items: (Item & { group: Group }
         <span>{datedItems.length} itens com prazo</span>
       </header>
       <div className="calendar-weekdays">
-        {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((day) => <span key={day}>{day}</span>)}
+        {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "SÃ¡b"].map((day) => <span key={day}>{day}</span>)}
       </div>
       <div className="calendar-grid">
         {days.map(({ day, key, items: dayItems }) => (
@@ -3333,19 +3562,21 @@ function CalendarView({ items, onSelectItem }: { items: (Item & { group: Group }
   );
 }
 
-function TimelineView({ items }: { items: (Item & { group: Group })[] }) {
+function TimelineView({ board, items }: { board: Board; items: (Item & { group: Group })[] }) {
   const today = new Date().toISOString().slice(0, 10);
+  const statusColumn = findStatusColumn(board);
+  const doneStatus = getStatusOptions(board).find((status) => normalizedText(status).includes("conclu")) ?? "Concluído";
   const sorted = [...items].sort((a, b) => String(a.values.due).localeCompare(String(b.values.due)));
   return (
     <div className="timeline">
       {sorted.map((item) => {
         const progress = Number(item.values.progress) || 0;
-        const isLate = String(item.values.due) < today && item.values.status !== "Concluído";
+        const isLate = String(item.values.due) < today && statusValueForItem(item, statusColumn) !== doneStatus;
         return (
           <article key={item.id} className={isLate ? "late" : ""}>
             <div>
               <strong>{item.title}</strong>
-              <span>{String(item.values.due)} · {String(item.values.owner)} · {item.group.name}</span>
+              <span>{String(item.values.due)} Â· {String(item.values.owner)} Â· {item.group.name}</span>
             </div>
             <div className="timeline-track">
               <span style={{ width: String(Math.max(12, progress)) + "%" }} />
@@ -3440,7 +3671,7 @@ function FollowUpCard({ item, contactColumn, now, onSelectItem }: { item: Item &
     <button className="followup-card" onClick={() => onSelectItem(item.id)}>
       <strong>{item.title}</strong>
       <span>{contactDate ? formatFollowUpAge(contactDate, now) : "Sem data de contato"}</span>
-      <small>{String(item.values.owner ?? item.values.responsavel ?? item.group.name)} · {String(item.values.status ?? item.group.name)}</small>
+      <small>{String(item.values.owner ?? item.values.responsavel ?? item.group.name)} Â· {String(item.values.status ?? item.group.name)}</small>
       {contactDate && <time>{contactDate.toLocaleDateString("pt-BR")}</time>}
     </button>
   );
@@ -3487,7 +3718,7 @@ function followUpStageForDate(date: Date | null, now: Date) {
 function findContactDateColumn(board: Board) {
   const preferred = board.columns.find((column) => {
     const name = normalizedText(`${column.id} ${column.name}`);
-    return column.type === "date" && (name.includes("data-contato") || name.includes("data contato") || name.includes("ultimo contato") || name.includes("último contato") || name.includes("follow"));
+    return column.type === "date" && (name.includes("data-contato") || name.includes("data contato") || name.includes("ultimo contato") || name.includes("Ãºltimo contato") || name.includes("follow"));
   });
   if (preferred) return preferred;
   return board.columns.find((column) => column.type === "date" && normalizedText(`${column.id} ${column.name}`).includes("contato"))
@@ -3511,42 +3742,47 @@ function formatFollowUpAge(date: Date, now: Date) {
   return `${days} dia(s) desde o contato`;
 }
 
-function CardsView({ items, onSelectItem }: { items: (Item & { group: Group })[]; onSelectItem: (itemId: string) => void }) {
-  return <div className="cards-grid">{items.map((item) => <TaskCard key={item.id} item={item} onSelectItem={onSelectItem} />)}</div>;
+function CardsView({ board, items, onSelectItem }: { board: Board; items: (Item & { group: Group })[]; onSelectItem: (itemId: string) => void }) {
+  return <div className="cards-grid">{items.map((item) => <TaskCard key={item.id} board={board} item={item} onSelectItem={onSelectItem} />)}</div>;
 }
 
-function TaskCard({ item, onSelectItem, onStatusChange }: { item: Item & { group: Group }; onSelectItem: (itemId: string) => void; onStatusChange?: (itemId: string, status: string) => void }) {
+function TaskCard({ board, item, onSelectItem, onStatusChange }: { board: Board; item: Item & { group: Group }; onSelectItem: (itemId: string) => void; onStatusChange?: (itemId: string, status: string) => void }) {
+  const statusColumn = findStatusColumn(board);
+  const statusValue = statusValueForItem(item, statusColumn);
   return (
     <article
       className="task-card"
       draggable
       onDragStart={(event) => event.dataTransfer.setData("text/flowdesk-item", item.id)}
     >
-      <span className={"pill " + String(item.values.status).toLowerCase().replaceAll(" ", "-")}>{String(item.values.status)}</span>
+      <span className={"pill " + statusValue.toLowerCase().replaceAll(" ", "-")}>{statusValue}</span>
       <button className="card-title" onClick={() => onSelectItem(item.id)}>{item.title}</button>
-      <small>{item.group.name} · {String(item.values.owner)}</small>
+      <small>{item.group.name} Â· {String(item.values.owner)}</small>
       <div className="mini-progress"><span style={{ width: String(Number(item.values.progress) || 0) + "%" }} /></div>
       {onStatusChange && (
-        <select value={String(item.values.status)} onChange={(event) => onStatusChange(item.id, event.target.value)} aria-label="Alterar status">
-          {statusOptions.map((status) => <option key={status}>{status}</option>)}
+        <select value={statusValue} onChange={(event) => onStatusChange(item.id, event.target.value)} aria-label="Alterar status">
+          {getStatusOptions(board).map((status) => <option key={status}>{status}</option>)}
         </select>
       )}
-      <em>{String(item.values.priority ?? "Média")}</em>
+      <em>{String(item.values.priority ?? "MÃ©dia")}</em>
     </article>
   );
 }
 
 const dashboardWidgetOptions = [
-  { id: "totals", label: "Números" },
+  { id: "totals", label: "NÃºmeros" },
   { id: "status", label: "Status" },
-  { id: "owners", label: "Responsáveis" },
+  { id: "owners", label: "ResponsÃ¡veis" },
   { id: "priorities", label: "Prioridades" },
-  { id: "automations", label: "Automações" },
+  { id: "automations", label: "AutomaÃ§Ãµes" },
 ];
 
 function AnalyticsView({ board, items, widgets, onToggleWidget }: { board: Board; items: (Item & { group: Group })[]; widgets: string[]; onToggleWidget: (widgetId: string) => void }) {
-  const done = items.filter((item) => item.values.status === "Concluído").length;
-  const overdue = items.filter((item) => String(item.values.due) < new Date().toISOString().slice(0, 10) && item.values.status !== "Concluído").length;
+  const statusColumn = findStatusColumn(board);
+  const statuses = getStatusOptions(board);
+  const doneStatus = statuses.find((status) => normalizedText(status).includes("conclu")) ?? "Concluído";
+  const done = items.filter((item) => statusValueForItem(item, statusColumn) === doneStatus).length;
+  const overdue = items.filter((item) => String(item.values.due) < new Date().toISOString().slice(0, 10) && statusValueForItem(item, statusColumn) !== doneStatus).length;
   const average = Math.round(items.reduce((sum, item) => sum + (Number(item.values.progress) || 0), 0) / Math.max(1, items.length));
   const isVisible = (id: string) => widgets.includes(id);
   return (
@@ -3560,33 +3796,33 @@ function AnalyticsView({ board, items, widgets, onToggleWidget }: { board: Board
         ))}
       </section>
       {isVisible("totals") && <article><small>Total de itens</small><strong>{items.length}</strong></article>}
-      {isVisible("totals") && <article><small>Concluídos</small><strong>{done}</strong></article>}
+      {isVisible("totals") && <article><small>ConcluÃ­dos</small><strong>{done}</strong></article>}
       {isVisible("totals") && <article><small>Atrasados</small><strong>{overdue}</strong></article>}
-      {isVisible("totals") && <article><small>Progresso médio</small><strong>{average}%</strong></article>}
+      {isVisible("totals") && <article><small>Progresso mÃ©dio</small><strong>{average}%</strong></article>}
       {isVisible("status") && (
         <section className="chart-card">
           <h3>Status do quadro</h3>
-          {statusOptions.map((status) => {
-            const count = items.filter((item) => item.values.status === status).length;
+          {statuses.map((status) => {
+            const count = items.filter((item) => statusValueForItem(item, statusColumn) === status).length;
             return <div className="bar-row" key={status}><span>{status}</span><div><i style={{ width: String((count / Math.max(1, items.length)) * 100) + "%" }} /></div><b>{count}</b></div>;
           })}
         </section>
       )}
       {isVisible("owners") && (
         <section className="chart-card">
-          <h3>Responsáveis</h3>
+          <h3>ResponsÃ¡veis</h3>
           {people.map((person) => <p key={person}>{person}<strong>{items.filter((item) => item.values.owner === person).length}</strong></p>)}
         </section>
       )}
       {isVisible("priorities") && (
         <section className="chart-card wide">
           <h3>Prioridades imediatas</h3>
-          {items.filter((item) => ["Alta", "Crítica"].includes(String(item.values.priority))).map((item) => <p key={item.id}>{item.title}<strong>{String(item.values.due)}</strong></p>)}
+          {items.filter((item) => ["Alta", "CrÃ­tica"].includes(String(item.values.priority))).map((item) => <p key={item.id}>{item.title}<strong>{String(item.values.due)}</strong></p>)}
         </section>
       )}
       {isVisible("automations") && (
         <section className="chart-card">
-          <h3>Automações ativas</h3>
+          <h3>AutomaÃ§Ãµes ativas</h3>
           <strong>{board.automations.filter((automation) => automation.active).length}</strong>
         </section>
       )}
@@ -3600,10 +3836,11 @@ function Panel({ title, children, onClose }: { title: string; children: React.Re
       <aside className="slide-panel">
         <header>
           <h2>{title}</h2>
-          <button onClick={onClose} title="Fechar">?</button>
+          <button onClick={onClose} title="Fechar" aria-label="Fechar"><CloseIcon /></button>
         </header>
         {children}
       </aside>
     </div>
   );
 }
+
