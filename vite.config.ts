@@ -21,6 +21,15 @@ if (isCloudflareDeploy && databaseId === SITE_CREATOR_PLACEHOLDER_DATABASE_ID) {
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
 
+const canvasExclude = ["@xyflow/react"];
+const canvasCjsDeps = [
+  "use-sync-external-store",
+  "use-sync-external-store/shim/with-selector.js",
+  "@xyflow/react > zustand",
+  "@xyflow/react > @xyflow/system",
+  "@xyflow/react > classcat",
+];
+
 const localBindingConfig = {
   main: "./worker/index.ts",
   name: workerName,
@@ -58,6 +67,16 @@ export default defineConfig(async () => {
     server: isCodexSeatbeltSandbox
       ? { watch: { useFsEvents: false, usePolling: true } }
       : undefined,
+    // O React Flow precisa compartilhar a mesma instancia de React do vinext.
+    // Sem isto o pre-bundling entrega uma segunda copia e os hooks quebram.
+    resolve: { dedupe: ["react", "react-dom"] },
+    // O React Flow fica fora do pre-bundling para nao trazer uma segunda copia
+    // do React; suas dependencias CJS precisam ser convertidas para ESM a parte.
+    environments: {
+      client: { optimizeDeps: { exclude: canvasExclude, include: canvasCjsDeps } },
+      ssr: { optimizeDeps: { exclude: canvasExclude, include: canvasCjsDeps } },
+      rsc: { optimizeDeps: { exclude: canvasExclude, include: canvasCjsDeps } },
+    },
     plugins: [
       vinext(),
       sites(),

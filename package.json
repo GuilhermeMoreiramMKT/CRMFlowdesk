@@ -18,6 +18,7 @@
     "cf:publish": "powershell -ExecutionPolicy Bypass -File scripts/publish-cloudflare.ps1"
   },
   "dependencies": {
+    "@xyflow/react": "^12.11.2",
     "drizzle-orm": "0.45.2",
     "next": "16.2.6",
     "react": "19.2.6",
