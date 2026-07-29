@@ -2,123 +2,25 @@
 
 import { ChangeEvent, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-
-type ColumnType =
-  | "status"
-  | "person"
-  | "number"
-  | "date"
-  | "text"
-  | "timeline"
-  | "checkbox"
-  | "dropdown"
-  | "link"
-  | "email"
-  | "phone"
-  | "tags"
-  | "rating"
-  | "priority"
-  | "progress"
-  | "formula"
-  | "dependency"
-  | "currency"
-  | "file"
-  | "relation"
-  | "mirror"
-  | "duration";
-
-type Role = "owner" | "editor" | "viewer";
-
-type SessionUser = {
-  email: string;
-  name: string;
-  role: Role;
-};
-
-type PresenceUser = SessionUser & {
-  board_id: string;
-  last_seen: string;
-};
-
-type Column = {
-  id: string;
-  name: string;
-  type: ColumnType;
-  category: string;
-  options?: string[];
-  required?: boolean;
-  formula?: string;
-  mirrorSource?: string;
-  width?: number;
-};
-
-type SubItem = {
-  id: string;
-  title: string;
-  done: boolean;
-};
-
-type Item = {
-  id: string;
-  title: string;
-  values: Record<string, string | number | boolean>;
-  subitems: SubItem[];
-  comments: string[];
-  updatedAt: string;
-};
-
-type Group = {
-  id: string;
-  name: string;
-  color: string;
-  items: Item[];
-};
-
-type Automation = {
-  id: string;
-  name: string;
-  trigger: string;
-  condition?: string;
-  action: string;
-  active: boolean;
-  history: string[];
-};
-
-type Board = {
-  id: string;
-  name: string;
-  description: string;
-  type: string;
-  groups: Group[];
-  columns: Column[];
-  automations: Automation[];
-  activity: string[];
-  imported?: boolean;
-};
-
-type Workspace = {
-  name: string;
-  members: string[];
-  boards: Board[];
-  savedFilters: SavedFilter[];
-  dashboardWidgets: string[];
-  memberRoles: Record<string, Role>;
-};
-
-type ViewMode = "table" | "kanban" | "calendar" | "timeline" | "cards" | "analytics" | "followup";
-type SortMode = "updated" | "due" | "priority" | "progress";
-type TableSort = { key: string; direction: "asc" | "desc" } | null;
-type IconName = "history" | "export" | "import" | "table" | "kanban" | "calendar" | "timeline" | "cards" | "analytics" | "followup";
-
-type SavedFilter = {
-  id: string;
-  name: string;
-  query: string;
-  status: string;
-  owner: string;
-  priority: string;
-  sort: SortMode;
-};
+import type {
+  Automation,
+  Board,
+  Column,
+  ColumnType,
+  Group,
+  IconName,
+  Item,
+  PresenceUser,
+  Role,
+  SavedFilter,
+  SessionUser,
+  SortMode,
+  SubItem,
+  TableSort,
+  UploadedFile,
+  ViewMode,
+  Workspace,
+} from "./types";
 
 const STORAGE_KEY = "flowdesk-workspace-v1";
 const DEFAULT_FORMULA = "ROUND({progress} * {budget} / 100, 2)";
@@ -3405,15 +3307,6 @@ function CellEditor({
     />
   );
 }
-
-type UploadedFile = {
-  key: string;
-  name: string;
-  size: number;
-  type: string;
-  url: string;
-  uploadedAt: string;
-};
 
 function FileCell({
   boardId,
