@@ -3601,91 +3601,311 @@ button.icon-button {
   font-size: 13px;
 }
 
+
 /* Flow Canvas */
 .canvas-view {
   position: relative;
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
-  border: 1px solid var(--line);
-  background: var(--paper);
+  border: 1px solid rgba(116, 164, 255, 0.16);
+  background:
+    radial-gradient(1200px 480px at 18% -10%, rgba(79, 140, 255, 0.1), transparent 60%),
+    #060e1a;
+  width: 100%;
+  height: calc(100vh - 232px);
+  min-height: 520px;
 }
 
-.canvas-add-group {
+.canvas-view:fullscreen {
+  height: 100vh;
+  min-height: 100vh;
+  border-radius: 0;
+  border: none;
+}
+
+.canvas-view .react-flow__attribution {
+  display: none;
+}
+
+/* Toolbar e dica */
+.canvas-toolbar {
   position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 5;
-  padding: 8px 14px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--ink);
+  top: 14px;
+  left: 14px;
+  z-index: 6;
+  display: flex;
+  gap: 8px;
+}
+
+.canvas-toolbar button {
+  padding: 7px 13px;
+  border-radius: 9px;
+  border: 1px solid rgba(116, 164, 255, 0.22);
+  background: rgba(13, 27, 47, 0.94);
+  color: #dce7fb;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.canvas-toolbar button:hover {
+  border-color: rgba(116, 164, 255, 0.5);
+  background: rgba(24, 44, 74, 0.96);
+}
+
+.canvas-hint {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(9, 19, 34, 0.82);
+  border: 1px solid rgba(116, 164, 255, 0.14);
+  color: #7f92b0;
+  font-size: 11.5px;
+  pointer-events: none;
+}
+
+/* Controles nativos do React Flow no tema navy */
+.canvas-view .react-flow__controls {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(116, 164, 255, 0.2);
+}
+
+.canvas-view .react-flow__controls-button {
+  background: rgba(13, 27, 47, 0.96);
+  border-bottom: 1px solid rgba(116, 164, 255, 0.14);
+  color: #cddcf5;
+  width: 28px;
+  height: 28px;
+}
+
+.canvas-view .react-flow__controls-button:hover {
+  background: rgba(31, 56, 92, 0.98);
+}
+
+.canvas-view .react-flow__controls-button svg {
+  fill: currentColor;
+  max-width: 13px;
+  max-height: 13px;
+}
+
+.canvas-view .react-flow__minimap {
+  background: rgba(9, 19, 34, 0.94);
+  border: 1px solid rgba(116, 164, 255, 0.2);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.canvas-view .react-flow__minimap-mask {
+  fill: rgba(6, 14, 26, 0.66);
+}
+
+.canvas-view .react-flow__background-pattern {
+  color: rgba(116, 164, 255, 0.2);
+}
+
+.canvas-view .react-flow__edge-path {
+  stroke: rgba(140, 176, 232, 0.6);
+  stroke-width: 1.8;
+}
+
+.canvas-view .react-flow__edge.selected .react-flow__edge-path {
+  stroke: #4f8cff;
+}
+
+.canvas-view .react-flow__handle {
+  width: 9px;
+  height: 9px;
+  background: #0d1b2f;
+  border: 2px solid var(--group-color, #4f8cff);
+}
+
+.canvas-edge-hitbox {
   cursor: pointer;
 }
 
-.canvas-group-node {
-  width: 240px;
-  border: 1.5px solid var(--line);
+/* Menu de contexto */
+.canvas-context-menu {
+  position: absolute;
+  z-index: 20;
+  min-width: 186px;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
   border-radius: 10px;
-  background: var(--panel);
+  background: rgba(13, 27, 47, 0.99);
+  border: 1px solid rgba(116, 164, 255, 0.24);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5);
+}
+
+.canvas-context-menu button {
+  text-align: left;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #dce7fb;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.canvas-context-menu button:hover:not(:disabled) {
+  background: rgba(79, 140, 255, 0.18);
+}
+
+.canvas-context-menu button:disabled {
+  color: #56657f;
+  cursor: not-allowed;
+}
+
+.canvas-context-menu button.danger {
+  color: #ff8f85;
+}
+
+.canvas-context-menu button.danger:hover:not(:disabled) {
+  background: rgba(255, 107, 95, 0.16);
+}
+
+/* No de fase */
+.canvas-group-shell {
+  position: relative;
+}
+
+.canvas-group-node {
+  width: 244px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(19, 36, 60, 0.98), rgba(12, 24, 41, 0.98));
+  border: 1px solid rgba(116, 164, 255, 0.18);
+  border-top: 3px solid var(--group-color, #4f8cff);
   overflow: hidden;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34);
+}
+
+.canvas-group-shell:hover .canvas-group-node {
+  border-color: rgba(116, 164, 255, 0.36);
 }
 
 .canvas-group-node-header {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
+  gap: 7px;
+  padding: 9px 10px;
   cursor: grab;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.canvas-group-node-header:active {
+  cursor: grabbing;
+}
+
+.canvas-group-node-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--group-color, #4f8cff);
 }
 
 .canvas-group-node-title {
   flex: 1;
   min-width: 0;
   background: transparent;
-  border: none;
-  color: #fff;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 2px 5px;
+  color: #eaf1ff;
   font-weight: 700;
   font-size: 13px;
 }
 
+.canvas-group-node-title:hover:not(:disabled),
+.canvas-group-node-title:focus {
+  border-color: rgba(116, 164, 255, 0.28);
+  background: rgba(6, 14, 26, 0.5);
+  outline: none;
+}
+
+.canvas-group-node-count {
+  flex-shrink: 0;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(116, 164, 255, 0.16);
+  color: #a8c2ee;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
 .canvas-group-node-settings {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
   border: none;
-  background: rgba(255, 255, 255, 0.16);
+  background: transparent;
   border-radius: 6px;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   cursor: pointer;
-  color: #fff;
+  color: #8fa5c6;
+}
+
+.canvas-group-node-settings:hover {
+  background: rgba(116, 164, 255, 0.18);
+  color: #dce7fb;
 }
 
 .canvas-group-node-items {
   list-style: none;
   margin: 0;
   padding: 6px;
-  max-height: 220px;
+  max-height: 216px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .canvas-group-node-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 6px;
-  border-radius: 6px;
-  background: var(--paper);
+  gap: 7px;
+  padding: 5px 7px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: rgba(6, 14, 26, 0.55);
+  cursor: grab;
+}
+
+.canvas-group-node-item:hover {
+  border-color: rgba(116, 164, 255, 0.26);
+}
+
+.canvas-group-node-item.is-selected {
+  border-color: rgba(79, 140, 255, 0.6);
+  background: rgba(79, 140, 255, 0.14);
+}
+
+.canvas-group-node-item input[type="checkbox"] {
+  flex-shrink: 0;
+  accent-color: #4f8cff;
+  cursor: pointer;
 }
 
 .canvas-group-node-item-title {
   flex: 1;
+  min-width: 0;
   text-align: left;
   border: none;
   background: transparent;
-  color: var(--ink);
+  color: #cddcf5;
   font-size: 12.5px;
   cursor: pointer;
   overflow: hidden;
@@ -3693,48 +3913,197 @@ button.icon-button {
   white-space: nowrap;
 }
 
+.canvas-group-node-item-title:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
 .canvas-group-node-empty {
-  padding: 8px 6px;
-  color: var(--muted);
-  font-size: 12px;
+  padding: 9px 7px;
+  color: #6d7f9b;
+  font-size: 11.5px;
+  text-align: center;
 }
 
 .canvas-group-node-moves {
+  padding: 8px 10px 10px;
+  border-top: 1px solid rgba(116, 164, 255, 0.14);
+  background: rgba(6, 14, 26, 0.45);
+}
+
+.canvas-group-node-moves small {
+  display: block;
+  margin-bottom: 6px;
+  color: #8fa5c6;
+  font-size: 11px;
+}
+
+.canvas-group-node-moves-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 6px 8px 10px;
-  border-top: 1px solid var(--line);
+  gap: 5px;
 }
 
 .canvas-group-node-moves button {
-  border: 1px solid var(--line);
-  background: var(--soft-blue);
-  color: var(--ink);
-  border-radius: 6px;
-  padding: 3px 8px;
+  border: 1px solid rgba(116, 164, 255, 0.3);
+  background: rgba(79, 140, 255, 0.16);
+  color: #dce7fb;
+  border-radius: 7px;
+  padding: 4px 9px;
   font-size: 11.5px;
   cursor: pointer;
 }
 
+.canvas-group-node-moves button:hover {
+  background: rgba(79, 140, 255, 0.3);
+}
+
+/* Atalho "+" que aparece no hover para criar a proxima fase ja ligada */
+.canvas-group-add-linked {
+  position: absolute;
+  top: 50%;
+  right: -34px;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(116, 164, 255, 0.4);
+  background: rgba(13, 27, 47, 0.98);
+  color: #9dc0ff;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease, background 120ms ease;
+}
+
+.canvas-group-shell:hover .canvas-group-add-linked {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.canvas-group-add-linked:hover {
+  background: #4f8cff;
+  color: #fff;
+  border-color: #4f8cff;
+}
+
+/* Rotulo da aresta */
 .canvas-edge-label {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
+  gap: 3px;
+  padding: 2px 4px;
   border-radius: 999px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  font-size: 11.5px;
+  background: rgba(13, 27, 47, 0.97);
+  border: 1px solid rgba(116, 164, 255, 0.26);
+  color: #cddcf5;
+  font-size: 11px;
 }
 
-.canvas-edge-delete {
+.canvas-edge-label span {
+  padding: 0 5px;
+  cursor: text;
+  white-space: nowrap;
+}
+
+.canvas-edge-label input {
+  width: 130px;
+  padding: 1px 6px;
+  border-radius: 999px;
   border: none;
   background: transparent;
-  color: var(--muted);
+  color: #eaf1ff;
+  font-size: 11px;
+  outline: none;
+}
+
+.canvas-edge-action {
+  border: none;
+  background: transparent;
+  color: #8fa5c6;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
   cursor: pointer;
+  white-space: nowrap;
+}
+
+.canvas-edge-action:hover {
+  background: rgba(116, 164, 255, 0.2);
+  color: #dce7fb;
+}
+
+.canvas-edge-action.danger:hover {
+  background: rgba(255, 107, 95, 0.22);
+  color: #ff8f85;
+}
+
+/* Texto livre no canvas */
+.canvas-note {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 240px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(140, 123, 255, 0.14);
+  border: 1px dashed rgba(140, 123, 255, 0.46);
+  color: #ded8ff;
+  font-size: 12px;
+  line-height: 1.35;
+  cursor: grab;
+  white-space: pre-wrap;
+}
+
+.canvas-note-input {
+  min-width: 170px;
+  resize: none;
+  outline: none;
+  font-family: inherit;
+  cursor: text;
+}
+
+.canvas-note-delete {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: #9c92d8;
+  cursor: pointer;
+  font-size: 13px;
   line-height: 1;
+  opacity: 0;
+}
+
+.canvas-note:hover .canvas-note-delete {
+  opacity: 1;
+}
+
+.canvas-note-delete:hover {
+  color: #ff8f85;
+}
+
+/* Painel lateral do grupo */
+.script-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.script-item textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.script-item-actions {
+  display: flex;
+  gap: 6px;
 }
 
 .canvas-color-swatches {
@@ -3751,29 +4120,11 @@ button.icon-button {
   cursor: pointer;
 }
 
-.script-item {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.script-item textarea {
-  width: 100%;
-  resize: vertical;
-}
-
-.script-item-actions {
-  display: flex;
-  gap: 6px;
-}
-
 .field-label {
   display: flex;
   flex-direction: column;
   gap: 4px;
   font-size: 12.5px;
   color: var(--muted);
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }

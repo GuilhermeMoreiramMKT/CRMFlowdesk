@@ -14,6 +14,7 @@ export type GroupNodeData = {
   onMoveItem: (itemId: string, targetBoardId: string, targetGroupId: string) => void;
   onUpdateGroupName: (groupId: string, name: string) => void;
   onOpenSettings: (groupId: string) => void;
+  onAddLinkedGroup: (sourceGroupId: string) => void;
 };
 
 export default function GroupNode({ data }: NodeProps) {
@@ -28,6 +29,7 @@ export default function GroupNode({ data }: NodeProps) {
     onMoveItem,
     onUpdateGroupName,
     onOpenSettings,
+    onAddLinkedGroup,
   } = data as unknown as GroupNodeData;
 
   const outgoing = (board.connections ?? []).filter((connection) => connection.sourceGroupId === group.id);
@@ -37,71 +39,95 @@ export default function GroupNode({ data }: NodeProps) {
   const selectedInGroup = group.items.filter((item) => selectedRowIds.includes(item.id));
 
   return (
-    <div
-      className="canvas-group-node"
-      style={{ borderColor: group.color }}
-      onDragOver={(event) => {
-        if (!editable) return;
-        event.preventDefault();
-      }}
-      onDrop={(event) => {
-        if (!editable) return;
-        const itemId = event.dataTransfer.getData("text/plain");
-        if (itemId) onMoveItem(itemId, board.id, group.id);
-      }}
-    >
-      <Handle type="target" position={Position.Left} />
-      <Handle type="source" position={Position.Right} />
+    <div className="canvas-group-shell" data-canvas-group-id={group.id}>
+      <div
+        className="canvas-group-node"
+        style={{ "--group-color": group.color } as React.CSSProperties}
+        onDragOver={(event) => {
+          if (!editable) return;
+          event.preventDefault();
+        }}
+        onDrop={(event) => {
+          if (!editable) return;
+          const itemId = event.dataTransfer.getData("text/plain");
+          if (itemId) onMoveItem(itemId, board.id, group.id);
+        }}
+      >
+        <Handle type="target" position={Position.Left} />
+        <Handle type="source" position={Position.Right} />
 
-      <header className="canvas-group-node-header" style={{ background: group.color }}>
-        <input
-          className="canvas-group-node-title"
-          value={group.name}
-          disabled={!editable}
-          onChange={(event) => onUpdateGroupName(group.id, event.target.value)}
-        />
+        <header className="canvas-group-node-header">
+          <span className="canvas-group-node-dot" />
+          <input
+            className="canvas-group-node-title nodrag"
+            value={group.name}
+            disabled={!editable}
+            onChange={(event) => onUpdateGroupName(group.id, event.target.value)}
+            aria-label="Nome da fase"
+          />
+          <span className="canvas-group-node-count">{group.items.length}</span>
+          <button
+            type="button"
+            className="canvas-group-node-settings nodrag"
+            onClick={() => onOpenSettings(group.id)}
+            title="Editar fase"
+            aria-label="Editar fase"
+          >
+            <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+              <circle cx="8" cy="3" r="1.3" fill="currentColor" />
+              <circle cx="8" cy="8" r="1.3" fill="currentColor" />
+              <circle cx="8" cy="13" r="1.3" fill="currentColor" />
+            </svg>
+          </button>
+        </header>
+
+        <ul className="canvas-group-node-items">
+          {group.items.map((item) => (
+            <li
+              key={item.id}
+              className={`canvas-group-node-item${selectedRowIds.includes(item.id) ? " is-selected" : ""}`}
+              draggable={editable}
+              onDragStart={(event) => event.dataTransfer.setData("text/plain", item.id)}
+            >
+              <input
+                type="checkbox"
+                className="nodrag"
+                checked={selectedRowIds.includes(item.id)}
+                onChange={() => onToggleRowSelection(item.id)}
+                aria-label={`Selecionar ${item.title}`}
+              />
+              <button type="button" className="canvas-group-node-item-title nodrag" onClick={() => onSelectItem(item.id)}>
+                {item.title}
+              </button>
+            </li>
+          ))}
+          {!group.items.length && <li className="canvas-group-node-empty">Sem leads nesta fase</li>}
+        </ul>
+
+        {selectedInGroup.length > 0 && targetGroups.length > 0 && (
+          <div className="canvas-group-node-moves">
+            <small>{selectedInGroup.length} selecionado(s) — mover para:</small>
+            <div className="canvas-group-node-moves-buttons">
+              {targetGroups.map((target) => (
+                <button key={target.id} type="button" className="nodrag" onClick={() => onBulkMoveRows(board.id, target.id)}>
+                  {target.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {editable && (
         <button
           type="button"
-          className="canvas-group-node-settings"
-          onClick={() => onOpenSettings(group.id)}
-          title="Editar grupo"
-          aria-label="Editar grupo"
+          className="canvas-group-add-linked nodrag"
+          onClick={() => onAddLinkedGroup(group.id)}
+          title="Criar fase ligada a esta"
+          aria-label="Criar fase ligada a esta"
         >
-          ⚙
+          +
         </button>
-      </header>
-
-      <ul className="canvas-group-node-items">
-        {group.items.map((item) => (
-          <li
-            key={item.id}
-            className="canvas-group-node-item"
-            draggable={editable}
-            onDragStart={(event) => event.dataTransfer.setData("text/plain", item.id)}
-          >
-            <input
-              type="checkbox"
-              checked={selectedRowIds.includes(item.id)}
-              onChange={() => onToggleRowSelection(item.id)}
-              aria-label={`Selecionar ${item.title}`}
-            />
-            <button type="button" className="canvas-group-node-item-title" onClick={() => onSelectItem(item.id)}>
-              {item.title}
-            </button>
-          </li>
-        ))}
-        {!group.items.length && <li className="canvas-group-node-empty">Sem leads neste grupo</li>}
-      </ul>
-
-      {selectedInGroup.length > 0 && targetGroups.length > 0 && (
-        <div className="canvas-group-node-moves">
-          <small>{selectedInGroup.length} selecionado(s) - mover para:</small>
-          {targetGroups.map((target) => (
-            <button key={target.id} type="button" onClick={() => onBulkMoveRows(board.id, target.id)}>
-              {target.name}
-            </button>
-          ))}
-        </div>
       )}
     </div>
   );

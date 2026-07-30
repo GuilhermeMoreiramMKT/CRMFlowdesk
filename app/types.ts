@@ -87,6 +87,12 @@ export type Connection = {
   sourceHandle?: string;
 };
 
+export type CanvasNote = {
+  id: string;
+  text: string;
+  position: CanvasPosition;
+};
+
 export type Automation = {
   id: string;
   name: string;
@@ -109,6 +115,7 @@ export type Board = {
   imported?: boolean;
   connections?: Connection[];
   canvasViewport?: { x: number; y: number; zoom: number };
+  notes?: CanvasNote[];
 };
 
 export type Workspace = {
