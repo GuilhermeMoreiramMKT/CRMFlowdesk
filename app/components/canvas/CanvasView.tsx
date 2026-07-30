@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Background,
   BackgroundVariant,
@@ -67,22 +67,9 @@ export default function CanvasView(props: CanvasViewProps) {
   );
 }
 
-function CanvasViewInner({
-  board,
-  editable,
-  onUpdateBoard,
-  onUpdateGroup,
-  onAddGroupAt,
-  onDuplicateGroup,
-  onDeleteGroup,
-  onAddLinkedGroup,
-  onSelectItem,
-  onMoveItem,
-  selectedRowIds,
-  onToggleRowSelection,
-  onClearRowSelection,
-  onBulkMoveRows,
-}: CanvasViewProps) {
+function CanvasViewInner(props: CanvasViewProps) {
+  const { board, editable, selectedRowIds } = props;
+
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -94,8 +81,18 @@ function CanvasViewInner({
   const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
   const { screenToFlowPosition } = useReactFlow();
 
-  const notes = board.notes ?? [];
-  const connections = board.connections ?? [];
+  // As props vem de um componente que re-renderiza a cada poll de colaboracao,
+  // entao suas identidades mudam o tempo todo. Guardamos a versao mais recente
+  // aqui para expor callbacks estaveis: assim `nodes`/`edges` so sao recriados
+  // quando os dados realmente mudam, e o React Flow para de remontar os nos
+  // (o que derrubava o foco dos inputs e cortava o arrasto no meio).
+  const latest = useRef(props);
+  useEffect(() => {
+    latest.current = props;
+  });
+
+  const notes = useMemo(() => board.notes ?? [], [board.notes]);
+  const connections = useMemo(() => board.connections ?? [], [board.connections]);
 
   useEffect(() => {
     function handleFullscreenChange() {
@@ -124,57 +121,131 @@ function CanvasViewInner({
     }
   }
 
-  function updateNotes(nextNotes: CanvasNote[]) {
-    onUpdateBoard({ ...board, notes: nextNotes });
-  }
+  const updateNotes = useCallback((nextNotes: CanvasNote[]) => {
+    const current = latest.current;
+    current.onUpdateBoard({ ...current.board, notes: nextNotes });
+  }, []);
 
-  function addNoteAt(position: CanvasPosition) {
-    updateNotes([...notes, { id: cryptoId(), text: "Novo texto", position }]);
-  }
+  const addNoteAt = useCallback(
+    (position: CanvasPosition) => {
+      updateNotes([...(latest.current.board.notes ?? []), { id: cryptoId(), text: "Novo texto", position }]);
+    },
+    [updateNotes],
+  );
 
-  function updateNoteText(noteId: string, text: string) {
-    updateNotes(notes.map((note) => (note.id === noteId ? { ...note, text } : note)));
-  }
+  const updateNoteText = useCallback(
+    (noteId: string, text: string) => {
+      updateNotes((latest.current.board.notes ?? []).map((note) => (note.id === noteId ? { ...note, text } : note)));
+    },
+    [updateNotes],
+  );
 
-  function deleteNote(noteId: string) {
-    updateNotes(notes.filter((note) => note.id !== noteId));
-  }
+  const deleteNote = useCallback(
+    (noteId: string) => {
+      updateNotes((latest.current.board.notes ?? []).filter((note) => note.id !== noteId));
+    },
+    [updateNotes],
+  );
 
-  const groupNodes: Node[] = board.groups.map((group, index) => ({
-    id: group.id,
-    type: "groupNode",
-    position: dragPositions[group.id] ?? group.position ?? cascadePosition(index),
-    dragHandle: ".canvas-group-node-header",
-    data: {
-      group,
-      board,
-      editable,
-      selectedRowIds,
-      onSelectItem,
-      onToggleRowSelection,
-      onBulkMoveRows,
-      onMoveItem,
-      onUpdateGroupName: (groupId: string, name: string) => onUpdateGroup(groupId, { name }),
-      onOpenSettings: (groupId: string) => setEditingGroupId(groupId),
-      onAddLinkedGroup,
-    } satisfies GroupNodeData,
-  }));
+  // Callbacks estaveis repassados ao `data` dos nos.
+  const stableSelectItem = useCallback((itemId: string) => latest.current.onSelectItem(itemId), []);
+  const stableToggleRow = useCallback((itemId: string) => latest.current.onToggleRowSelection(itemId), []);
+  const stableBulkMove = useCallback(
+    (boardId: string, groupId: string) => latest.current.onBulkMoveRows(boardId, groupId),
+    [],
+  );
+  const stableMoveItem = useCallback(
+    (itemId: string, boardId: string, groupId: string) => latest.current.onMoveItem(itemId, boardId, groupId),
+    [],
+  );
+  const stableRenameGroup = useCallback((groupId: string, name: string) => latest.current.onUpdateGroup(groupId, { name }), []);
+  const stableAddLinked = useCallback((groupId: string) => latest.current.onAddLinkedGroup(groupId), []);
+  const stableOpenSettings = useCallback((groupId: string) => setEditingGroupId(groupId), []);
+  const stableUpdateEdgeLabel = useCallback((connectionId: string, label: string) => {
+    const current = latest.current;
+    current.onUpdateBoard({
+      ...current.board,
+      connections: (current.board.connections ?? []).map((connection) =>
+        connection.id === connectionId ? { ...connection, label } : connection,
+      ),
+    });
+  }, []);
+  const stableDeleteEdge = useCallback((connectionId: string) => {
+    const current = latest.current;
+    current.onUpdateBoard({
+      ...current.board,
+      connections: (current.board.connections ?? []).filter((connection) => connection.id !== connectionId),
+    });
+  }, []);
 
-  const noteNodes: Node[] = notes.map((note) => ({
-    id: note.id,
-    type: "noteNode",
-    position: dragPositions[note.id] ?? note.position,
-    data: {
-      note,
-      editable,
-      onUpdateText: updateNoteText,
-      onDelete: deleteNote,
-    } satisfies NoteNodeData,
-  }));
+  const nodes = useMemo<Node[]>(() => {
+    const groupNodes = board.groups.map((group, index) => ({
+      id: group.id,
+      type: "groupNode",
+      position: dragPositions[group.id] ?? group.position ?? cascadePosition(index),
+      dragHandle: ".canvas-group-node-header",
+      data: {
+        group,
+        board,
+        editable,
+        selectedRowIds,
+        onSelectItem: stableSelectItem,
+        onToggleRowSelection: stableToggleRow,
+        onBulkMoveRows: stableBulkMove,
+        onMoveItem: stableMoveItem,
+        onUpdateGroupName: stableRenameGroup,
+        onOpenSettings: stableOpenSettings,
+        onAddLinkedGroup: stableAddLinked,
+      } satisfies GroupNodeData,
+    }));
+    const noteNodes = notes.map((note) => ({
+      id: note.id,
+      type: "noteNode",
+      position: dragPositions[note.id] ?? note.position,
+      data: {
+        note,
+        editable,
+        onUpdateText: updateNoteText,
+        onDelete: deleteNote,
+      } satisfies NoteNodeData,
+    }));
+    return [...groupNodes, ...noteNodes];
+  }, [
+    board,
+    notes,
+    editable,
+    selectedRowIds,
+    dragPositions,
+    stableSelectItem,
+    stableToggleRow,
+    stableBulkMove,
+    stableMoveItem,
+    stableRenameGroup,
+    stableOpenSettings,
+    stableAddLinked,
+    updateNoteText,
+    deleteNote,
+  ]);
 
-  const nodes = [...groupNodes, ...noteNodes];
+  const edges = useMemo<Edge[]>(
+    () =>
+      connections.map((connection) => ({
+        id: connection.id,
+        source: connection.sourceGroupId,
+        target: connection.targetGroupId,
+        sourceHandle: connection.sourceHandle,
+        type: "connectionEdge",
+        data: {
+          label: connection.label,
+          editable,
+          onUpdateLabel: stableUpdateEdgeLabel,
+          onDelete: stableDeleteEdge,
+        } satisfies ConnectionEdgeData,
+      })),
+    [connections, editable, stableUpdateEdgeLabel, stableDeleteEdge],
+  );
 
-  function onNodesChange(changes: NodeChange[]) {
+  const onNodesChange = useCallback((changes: NodeChange[]) => {
     const moves = changes.filter(
       (change): change is NodeChange & { id: string; position: CanvasPosition } =>
         change.type === "position" && "position" in change && Boolean(change.position),
@@ -187,62 +258,43 @@ function CanvasViewInner({
       });
       return next;
     });
-  }
+  }, []);
 
-  function onNodeDragStop(_event: unknown, node: Node) {
+  const onNodeDragStop = useCallback((_event: unknown, node: Node) => {
+    const current = latest.current;
     if (node.type === "noteNode") {
-      updateNotes(notes.map((note) => (note.id === node.id ? { ...note, position: node.position } : note)));
+      current.onUpdateBoard({
+        ...current.board,
+        notes: (current.board.notes ?? []).map((note) => (note.id === node.id ? { ...note, position: node.position } : note)),
+      });
     } else {
-      onUpdateGroup(node.id, { position: node.position });
+      current.onUpdateGroup(node.id, { position: node.position });
     }
     // O board ja recebeu a posicao final; limpar o override evita divergir do
     // estado persistido. Os dois setState caem no mesmo commit do React.
-    setDragPositions((current) => {
-      const next = { ...current };
+    setDragPositions((positions) => {
+      const next = { ...positions };
       delete next[node.id];
       return next;
     });
-  }
+  }, []);
 
-  function updateConnection(connectionId: string, patch: Partial<Pick<Connection, "label">>) {
-    onUpdateBoard({
-      ...board,
-      connections: connections.map((connection) => (connection.id === connectionId ? { ...connection, ...patch } : connection)),
-    });
-  }
-
-  function deleteConnection(connectionId: string) {
-    onUpdateBoard({ ...board, connections: connections.filter((connection) => connection.id !== connectionId) });
-  }
-
-  const onConnect: OnConnect = (connection) => {
-    if (!editable || !connection.source || !connection.target) return;
+  const onConnect = useCallback<OnConnect>((connection) => {
+    const current = latest.current;
+    if (!current.editable || !connection.source || !connection.target) return;
     const next: Connection = {
       id: cryptoId(),
       sourceGroupId: connection.source,
       targetGroupId: connection.target,
       sourceHandle: connection.sourceHandle ?? undefined,
     };
-    onUpdateBoard({ ...board, connections: [...connections, next] });
-  };
+    current.onUpdateBoard({ ...current.board, connections: [...(current.board.connections ?? []), next] });
+  }, []);
 
-  const edges: Edge[] = connections.map((connection) => ({
-    id: connection.id,
-    source: connection.sourceGroupId,
-    target: connection.targetGroupId,
-    sourceHandle: connection.sourceHandle,
-    type: "connectionEdge",
-    data: {
-      label: connection.label,
-      editable,
-      onUpdateLabel: (connectionId: string, label: string) => updateConnection(connectionId, { label }),
-      onDelete: deleteConnection,
-    } satisfies ConnectionEdgeData,
-  }));
-
-  function onMoveEnd(_event: unknown, viewport: Viewport) {
-    onUpdateBoard({ ...board, canvasViewport: viewport });
-  }
+  const onMoveEnd = useCallback((_event: unknown, viewport: Viewport) => {
+    const current = latest.current;
+    current.onUpdateBoard({ ...current.board, canvasViewport: viewport });
+  }, []);
 
   // O botao direito tanto arrasta o canvas quanto abre o menu. So tratamos como
   // menu quando o ponteiro praticamente nao andou entre o press e o release.
@@ -299,7 +351,7 @@ function CanvasViewInner({
         onMoveEnd={onMoveEnd}
         onPaneClick={() => {
           closeMenu();
-          onClearRowSelection();
+          props.onClearRowSelection();
         }}
         onNodeClick={closeMenu}
         defaultViewport={board.canvasViewport ?? { x: 0, y: 0, zoom: 1 }}
@@ -319,12 +371,16 @@ function CanvasViewInner({
       >
         <Background variant={BackgroundVariant.Dots} gap={18} size={1} />
         <Controls showInteractive={false} />
-        <MiniMap pannable zoomable nodeColor={(node) => (node.type === "noteNode" ? "#8c7bff" : ((node.data as { group?: Group }).group?.color ?? "#4f8cff"))} />
+        <MiniMap
+          pannable
+          zoomable
+          nodeColor={(node) => (node.type === "noteNode" ? "#8c7bff" : (node.data as { group?: Group }).group?.color ?? "#4f8cff")}
+        />
       </ReactFlow>
 
       <div className="canvas-toolbar">
         {editable && (
-          <button type="button" onClick={() => onAddGroupAt(screenToFlowPosition({ x: 240, y: 220 }))}>
+          <button type="button" onClick={() => props.onAddGroupAt(screenToFlowPosition({ x: 240, y: 220 }))}>
             + Nova fase
           </button>
         )}
@@ -340,20 +396,20 @@ function CanvasViewInner({
           {contextMenu.kind === "group" ? (
             <>
               <button type="button" onClick={() => { setEditingGroupId(contextMenu.groupId); closeMenu(); }}>Editar fase</button>
-              <button type="button" onClick={() => { onAddLinkedGroup(contextMenu.groupId); closeMenu(); }}>Adicionar fase ligada</button>
-              <button type="button" onClick={() => { onDuplicateGroup(contextMenu.groupId); closeMenu(); }}>Duplicar fase</button>
+              <button type="button" onClick={() => { props.onAddLinkedGroup(contextMenu.groupId); closeMenu(); }}>Adicionar fase ligada</button>
+              <button type="button" onClick={() => { props.onDuplicateGroup(contextMenu.groupId); closeMenu(); }}>Duplicar fase</button>
               <button
                 type="button"
                 className="danger"
                 disabled={board.groups.length === 1}
-                onClick={() => { onDeleteGroup(contextMenu.groupId); closeMenu(); }}
+                onClick={() => { props.onDeleteGroup(contextMenu.groupId); closeMenu(); }}
               >
                 Excluir fase
               </button>
             </>
           ) : (
             <>
-              <button type="button" onClick={() => { onAddGroupAt(contextMenu.flowPosition); closeMenu(); }}>Adicionar fase aqui</button>
+              <button type="button" onClick={() => { props.onAddGroupAt(contextMenu.flowPosition); closeMenu(); }}>Adicionar fase aqui</button>
               <button type="button" onClick={() => { addNoteAt(contextMenu.flowPosition); closeMenu(); }}>Adicionar texto aqui</button>
             </>
           )}
@@ -364,7 +420,7 @@ function CanvasViewInner({
         <GroupSidePanel
           group={editingGroup}
           editable={editable}
-          onUpdateGroup={onUpdateGroup}
+          onUpdateGroup={props.onUpdateGroup}
           onClose={() => setEditingGroupId(null)}
         />
       )}

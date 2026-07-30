@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import type { Board, Group } from "../../types";
 
@@ -32,6 +33,16 @@ export default function GroupNode({ data }: NodeProps) {
     onAddLinkedGroup,
   } = data as unknown as GroupNodeData;
 
+  // Nome fica em rascunho local e so vai para o board no blur/Enter. Gravar a
+  // cada tecla reescrevia o workspace inteiro e remontava o no, fazendo o campo
+  // perder o foco no meio da digitacao.
+  const [nameDraft, setNameDraft] = useState(group.name);
+  const [syncedName, setSyncedName] = useState(group.name);
+  if (group.name !== syncedName) {
+    setSyncedName(group.name);
+    setNameDraft(group.name);
+  }
+
   const outgoing = (board.connections ?? []).filter((connection) => connection.sourceGroupId === group.id);
   const targetGroups = outgoing
     .map((connection) => board.groups.find((candidate) => candidate.id === connection.targetGroupId))
@@ -60,9 +71,24 @@ export default function GroupNode({ data }: NodeProps) {
           <span className="canvas-group-node-dot" />
           <input
             className="canvas-group-node-title nodrag"
-            value={group.name}
+            value={nameDraft}
             disabled={!editable}
-            onChange={(event) => onUpdateGroupName(group.id, event.target.value)}
+            onChange={(event) => setNameDraft(event.target.value)}
+            onBlur={() => {
+              const trimmed = nameDraft.trim();
+              if (!trimmed) {
+                setNameDraft(group.name);
+                return;
+              }
+              if (trimmed !== group.name) onUpdateGroupName(group.id, trimmed);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+              if (event.key === "Escape") {
+                setNameDraft(group.name);
+                event.currentTarget.blur();
+              }
+            }}
             aria-label="Nome da fase"
           />
           <span className="canvas-group-node-count">{group.items.length}</span>

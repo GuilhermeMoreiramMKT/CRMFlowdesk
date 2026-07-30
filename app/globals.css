@@ -3962,7 +3962,10 @@ button.icon-button {
 .canvas-group-add-linked {
   position: absolute;
   top: 50%;
-  right: -34px;
+  /* Encosta na borda do no (26px de largura contra 24px de recuo, sobrando 2px
+     de sobreposicao). Com um vao entre os dois o :hover do grupo terminava no
+     meio do caminho e o botao sumia antes de receber o clique. */
+  right: -24px;
   transform: translateY(-50%);
   width: 26px;
   height: 26px;
