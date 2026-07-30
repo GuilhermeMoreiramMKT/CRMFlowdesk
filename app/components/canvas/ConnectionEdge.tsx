@@ -6,8 +6,11 @@ import { BaseEdge, EdgeLabelRenderer, getBezierPath, type EdgeProps } from "@xyf
 export type ConnectionEdgeData = {
   label?: string;
   editable: boolean;
+  /** Quantos leads estao selecionados na fase de origem desta ligacao. */
+  selectedCount: number;
   onUpdateLabel: (connectionId: string, label: string) => void;
   onDelete: (connectionId: string) => void;
+  onMoveSelected: () => void;
 };
 
 export default function ConnectionEdge({
@@ -21,7 +24,7 @@ export default function ConnectionEdge({
   markerEnd,
   data,
 }: EdgeProps) {
-  const { label, editable, onUpdateLabel, onDelete } = (data ?? {}) as ConnectionEdgeData;
+  const { label, editable, selectedCount, onUpdateLabel, onDelete, onMoveSelected } = (data ?? {}) as ConnectionEdgeData;
   const [editing, setEditing] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [draft, setDraft] = useState(label ?? "");
@@ -58,6 +61,27 @@ export default function ConnectionEdge({
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
       />
+
+      {/* Atalho de movimentacao: com leads selecionados na fase de origem, uma
+          seta verde percorre a curva ate a proxima fase. Clicar move a selecao. */}
+      {selectedCount > 0 && (
+        <g
+          className="canvas-edge-mover"
+          onClick={onMoveSelected}
+          role="button"
+          tabIndex={0}
+          aria-label={`Mover ${selectedCount} lead(s) para a próxima fase`}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") onMoveSelected?.();
+          }}
+        >
+          <circle className="canvas-edge-mover-halo" r="11" />
+          <path className="canvas-edge-mover-arrow" d="M-3.5 -4.5 L4 0 L-3.5 4.5 Z" />
+          <animateMotion dur="2.2s" repeatCount="indefinite" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+            <mpath href={`#${id}`} />
+          </animateMotion>
+        </g>
+      )}
       {showChip && (
         <EdgeLabelRenderer>
           <div

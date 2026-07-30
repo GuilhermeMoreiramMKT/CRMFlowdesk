@@ -1037,7 +1037,14 @@ export default function Home() {
             body: JSON.stringify({ workspace }),
           });
           const payload = (await response.json().catch(() => ({}))) as { updatedAt?: string; user?: SessionUser; error?: string };
-          if (payload.user) setCurrentUser(payload.user);
+          const savedUser = payload.user;
+          if (savedUser) {
+            setCurrentUser((current) =>
+              current.email === savedUser.email && current.name === savedUser.name && current.role === savedUser.role
+                ? current
+                : savedUser,
+            );
+          }
           if (payload.updatedAt) serverUpdatedAtRef.current = payload.updatedAt;
           setSyncStatus(response.ok ? "Salvo no banco" : payload.error ?? "Salvo localmente");
           if (response.ok) localChangeAtRef.current = 0;
@@ -1061,7 +1068,17 @@ export default function Home() {
         if (!response.ok) return;
         const payload = (await response.json()) as { workspace?: Workspace | null; updatedAt?: string | null; user?: SessionUser };
         if (cancelled) return;
-        if (payload.user) setCurrentUser(payload.user);
+        // Este polling roda a cada 5s. Trocar o objeto do usuario mesmo quando
+        // nada mudou forcava um re-render global, que no canvas remontava nos e
+        // arestas: o input perdia o foco e o arrasto era interrompido.
+        const incomingUser = payload.user;
+        if (incomingUser) {
+          setCurrentUser((current) =>
+            current.email === incomingUser.email && current.name === incomingUser.name && current.role === incomingUser.role
+              ? current
+              : incomingUser,
+          );
+        }
         if (Date.now() - localChangeAtRef.current < 10000 || saveTimerRef.current) return;
         if (payload.workspace?.boards?.length && isNewerServerUpdate(payload.updatedAt, serverUpdatedAtRef.current)) {
           const normalized = normalizeWorkspace(payload.workspace);
@@ -1434,6 +1451,17 @@ export default function Home() {
 
   function clearRowSelection() {
     setSelectedRowIds([]);
+  }
+
+  // Usada pela selecao por retangulo do canvas: define a selecao de uma vez,
+  // opcionalmente somando a' que ja existe (Shift).
+  function selectRows(itemIds: string[], additive = false) {
+    setSelectedRowIds((current) => {
+      if (!additive) return itemIds;
+      const merged = new Set(current);
+      itemIds.forEach((itemId) => merged.add(itemId));
+      return [...merged];
+    });
   }
 
   function bulkDuplicateRows() {
@@ -2217,9 +2245,11 @@ export default function Home() {
                 onAddLinkedGroup={canvasAddLinkedGroup}
                 onSelectItem={setSelectedItemId}
                 onMoveItem={moveItem}
+                onAddItem={addItem}
                 selectedRowIds={selectedRowIds}
                 onToggleRowSelection={toggleRowSelection}
                 onClearRowSelection={clearRowSelection}
+                onSelectRows={selectRows}
                 onBulkMoveRows={bulkMoveRows}
               />
             )}
