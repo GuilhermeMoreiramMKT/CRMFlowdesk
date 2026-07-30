@@ -3603,24 +3603,168 @@ button.icon-button {
 
 
 /* Flow Canvas */
+.canvas-shell {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  height: calc(100vh - 232px);
+  min-height: 520px;
+}
+
+.canvas-shell:fullscreen {
+  height: 100vh;
+  min-height: 100vh;
+  gap: 0;
+  background: #060e1a;
+}
+
 .canvas-view {
   position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
   border-radius: 14px;
   overflow: hidden;
   border: 1px solid rgba(116, 164, 255, 0.16);
   background:
     radial-gradient(1200px 480px at 18% -10%, rgba(79, 140, 255, 0.1), transparent 60%),
     #060e1a;
-  width: 100%;
-  height: calc(100vh - 232px);
-  min-height: 520px;
 }
 
-.canvas-view:fullscreen {
-  height: 100vh;
-  min-height: 100vh;
+.canvas-shell:fullscreen .canvas-view {
   border-radius: 0;
   border: none;
+}
+
+/* Tela dividida com a lista completa de leads da fase */
+.canvas-split-panel {
+  flex: 0 0 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(116, 164, 255, 0.18);
+  background: rgba(13, 27, 47, 0.96);
+  overflow: hidden;
+}
+
+.canvas-split-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.canvas-split-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.canvas-split-heading {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.canvas-split-heading strong {
+  color: #eaf1ff;
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.canvas-split-heading small {
+  color: #8fa5c6;
+  font-size: 11px;
+}
+
+.canvas-split-header button {
+  border: none;
+  background: transparent;
+  color: #8fa5c6;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.canvas-split-header button:hover {
+  color: #fff;
+}
+
+.canvas-split-search {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(116, 164, 255, 0.2);
+  background: rgba(6, 14, 26, 0.7);
+  color: #dce7fb;
+  font-size: 12.5px;
+}
+
+.canvas-split-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.canvas-split-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: rgba(6, 14, 26, 0.55);
+}
+
+.canvas-split-item:hover {
+  border-color: rgba(116, 164, 255, 0.26);
+}
+
+.canvas-split-item.is-selected {
+  border-color: rgba(79, 140, 255, 0.6);
+  background: rgba(79, 140, 255, 0.14);
+}
+
+.canvas-split-item input[type="checkbox"] {
+  accent-color: #4f8cff;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.canvas-split-item button {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: #cddcf5;
+  font-size: 12.5px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.canvas-split-item button:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.canvas-split-empty {
+  padding: 14px 6px;
+  color: #6d7f9b;
+  font-size: 12px;
+  text-align: center;
 }
 
 .canvas-view .react-flow__attribution {
@@ -3729,6 +3873,48 @@ button.icon-button {
 
 .canvas-edge-hitbox {
   cursor: pointer;
+}
+
+.canvas-view .react-flow__selection {
+  background: rgba(79, 140, 255, 0.14);
+  border: 1px solid rgba(79, 140, 255, 0.7);
+}
+
+.canvas-view .react-flow__node.selected .canvas-group-node {
+  border-color: rgba(79, 140, 255, 0.75);
+  box-shadow: 0 0 0 2px rgba(79, 140, 255, 0.28), 0 10px 26px rgba(0, 0, 0, 0.34);
+}
+
+/* Seta que corre pela curva do link quando ha leads selecionados na origem */
+.canvas-edge-mover {
+  cursor: pointer;
+  outline: none;
+}
+
+.canvas-edge-mover-halo {
+  fill: rgba(25, 195, 125, 0.22);
+  stroke: rgba(25, 195, 125, 0.75);
+  stroke-width: 1.5;
+  transition: fill 140ms ease;
+}
+
+.canvas-edge-mover-arrow {
+  fill: #19c37d;
+}
+
+.canvas-edge-mover:hover .canvas-edge-mover-halo,
+.canvas-edge-mover:focus-visible .canvas-edge-mover-halo {
+  fill: rgba(25, 195, 125, 0.55);
+}
+
+.canvas-edge-mover:hover .canvas-edge-mover-arrow {
+  fill: #eafff5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas-edge-mover animateMotion {
+    display: none;
+  }
 }
 
 /* Menu de contexto */
@@ -3844,6 +4030,89 @@ button.icon-button {
   text-align: center;
 }
 
+.canvas-group-node-toggle {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+  color: #8fa5c6;
+  transform: rotate(-90deg);
+  transition: transform 140ms ease;
+}
+
+.canvas-group-node-toggle.is-open {
+  transform: rotate(0deg);
+}
+
+.canvas-group-node-toggle:hover {
+  background: rgba(116, 164, 255, 0.18);
+  color: #dce7fb;
+}
+
+.canvas-group-node-add {
+  width: calc(100% - 12px);
+  margin: 0 6px 6px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px dashed rgba(116, 164, 255, 0.28);
+  background: transparent;
+  color: #cddcf5;
+  font-size: 12px;
+}
+
+.canvas-group-node-add::placeholder {
+  color: #6d7f9b;
+}
+
+.canvas-group-node-add:focus {
+  outline: none;
+  border-style: solid;
+  border-color: rgba(79, 140, 255, 0.6);
+  background: rgba(6, 14, 26, 0.6);
+}
+
+.canvas-split-add {
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px dashed rgba(116, 164, 255, 0.28);
+  background: transparent;
+  color: #cddcf5;
+  font-size: 12.5px;
+}
+
+.canvas-split-add::placeholder {
+  color: #6d7f9b;
+}
+
+.canvas-split-add:focus {
+  outline: none;
+  border-style: solid;
+  border-color: rgba(79, 140, 255, 0.6);
+  background: rgba(6, 14, 26, 0.7);
+}
+
+.canvas-group-node-full-list {
+  width: calc(100% - 12px);
+  margin: 0 6px 8px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(116, 164, 255, 0.22);
+  background: rgba(6, 14, 26, 0.6);
+  color: #9dc0ff;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.canvas-group-node-full-list:hover {
+  background: rgba(79, 140, 255, 0.2);
+  color: #dce7fb;
+}
+
 .canvas-group-node-settings {
   flex-shrink: 0;
   display: grid;
@@ -3938,24 +4207,77 @@ button.icon-button {
   font-size: 11px;
 }
 
-.canvas-group-node-moves-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+/* Gatilho "Mover" com os destinos revelados no hover */
+.canvas-group-node-move-trigger {
+  position: relative;
+  display: inline-block;
 }
 
-.canvas-group-node-moves button {
+.canvas-group-node-move-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   border: 1px solid rgba(116, 164, 255, 0.3);
   background: rgba(79, 140, 255, 0.16);
   color: #dce7fb;
   border-radius: 7px;
-  padding: 4px 9px;
+  padding: 4px 10px;
   font-size: 11.5px;
   cursor: pointer;
 }
 
-.canvas-group-node-moves button:hover {
-  background: rgba(79, 140, 255, 0.3);
+.canvas-group-node-move-trigger:hover .canvas-group-node-move-button {
+  background: rgba(79, 140, 255, 0.32);
+}
+
+.canvas-group-node-move-menu {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  z-index: 8;
+  min-width: 160px;
+  margin-top: 4px;
+  padding: 4px;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 9px;
+  background: rgba(13, 27, 47, 0.99);
+  border: 1px solid rgba(116, 164, 255, 0.26);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+}
+
+/* Fica aberto tambem com o mouse sobre o proprio menu, senao ele some no
+   caminho entre o botao e a primeira opcao. */
+.canvas-group-node-move-trigger:hover .canvas-group-node-move-menu,
+.canvas-group-node-move-menu:hover {
+  display: flex;
+}
+
+.canvas-group-node-move-menu button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: #dce7fb;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.canvas-group-node-move-menu button:hover {
+  background: rgba(79, 140, 255, 0.22);
+}
+
+.canvas-move-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 /* Atalho "+" que aparece no hover para criar a proxima fase ja ligada */

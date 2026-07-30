@@ -8,6 +8,7 @@ import {
   MiniMap,
   ReactFlow,
   ReactFlowProvider,
+  SelectionMode,
   useReactFlow,
   type Edge,
   type Node,
@@ -21,6 +22,7 @@ import GroupNode, { type GroupNodeData } from "./GroupNode";
 import NoteNode, { type NoteNodeData } from "./NoteNode";
 import ConnectionEdge, { type ConnectionEdgeData } from "./ConnectionEdge";
 import GroupSidePanel from "./GroupSidePanel";
+import LeadListPanel from "./LeadListPanel";
 
 const nodeTypes = { groupNode: GroupNode, noteNode: NoteNode };
 const edgeTypes = { connectionEdge: ConnectionEdge };
@@ -53,9 +55,11 @@ type CanvasViewProps = {
   onAddLinkedGroup: (sourceGroupId: string) => void;
   onSelectItem: (itemId: string) => void;
   onMoveItem: (itemId: string, targetBoardId: string, targetGroupId: string) => void;
+  onAddItem: (groupId: string, title?: string) => void;
   selectedRowIds: string[];
   onToggleRowSelection: (itemId: string) => void;
   onClearRowSelection: () => void;
+  onSelectRows: (itemIds: string[], additive?: boolean) => void;
   onBulkMoveRows: (targetBoardId: string, targetGroupId: string) => void;
 };
 
@@ -71,12 +75,14 @@ function CanvasViewInner(props: CanvasViewProps) {
   const { board, editable, selectedRowIds } = props;
 
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
+  const [splitGroupId, setSplitGroupId] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   // Posicao ao vivo durante o arrasto. Sem isto o no so se move quando o board
   // e' atualizado no fim do gesto, dando a impressao de "teleporte".
   const [dragPositions, setDragPositions] = useState<Record<string, CanvasPosition>>({});
 
+  const shellRef = useRef<HTMLDivElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
   const { screenToFlowPosition } = useReactFlow();
@@ -96,7 +102,7 @@ function CanvasViewInner(props: CanvasViewProps) {
 
   useEffect(() => {
     function handleFullscreenChange() {
-      setIsFullscreen(document.fullscreenElement === wrapperRef.current);
+      setIsFullscreen(document.fullscreenElement === shellRef.current);
     }
     document.addEventListener("fullscreenchange", handleFullscreenChange);
     return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
@@ -117,7 +123,7 @@ function CanvasViewInner(props: CanvasViewProps) {
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => undefined);
     } else {
-      wrapperRef.current?.requestFullscreen().catch(() => undefined);
+      shellRef.current?.requestFullscreen().catch(() => undefined);
     }
   }
 
@@ -161,6 +167,8 @@ function CanvasViewInner(props: CanvasViewProps) {
   const stableRenameGroup = useCallback((groupId: string, name: string) => latest.current.onUpdateGroup(groupId, { name }), []);
   const stableAddLinked = useCallback((groupId: string) => latest.current.onAddLinkedGroup(groupId), []);
   const stableOpenSettings = useCallback((groupId: string) => setEditingGroupId(groupId), []);
+  const stableOpenFullList = useCallback((groupId: string) => setSplitGroupId(groupId), []);
+  const stableAddItem = useCallback((groupId: string, title?: string) => latest.current.onAddItem(groupId, title), []);
   const stableUpdateEdgeLabel = useCallback((connectionId: string, label: string) => {
     const current = latest.current;
     current.onUpdateBoard({
@@ -196,6 +204,8 @@ function CanvasViewInner(props: CanvasViewProps) {
         onUpdateGroupName: stableRenameGroup,
         onOpenSettings: stableOpenSettings,
         onAddLinkedGroup: stableAddLinked,
+        onOpenFullList: stableOpenFullList,
+        onAddItem: stableAddItem,
       } satisfies GroupNodeData,
     }));
     const noteNodes = notes.map((note) => ({
@@ -223,9 +233,24 @@ function CanvasViewInner(props: CanvasViewProps) {
     stableRenameGroup,
     stableOpenSettings,
     stableAddLinked,
+    stableOpenFullList,
+    stableAddItem,
     updateNoteText,
     deleteNote,
   ]);
+
+  // Quantos leads estao selecionados em cada fase, para saber em quais ligacoes
+  // vale mostrar a seta de movimentacao.
+  const selectedByGroup = useMemo(() => {
+    const counts = new Map<string, number>();
+    if (!selectedRowIds.length) return counts;
+    const selected = new Set(selectedRowIds);
+    board.groups.forEach((group) => {
+      const count = group.items.reduce((total, item) => (selected.has(item.id) ? total + 1 : total), 0);
+      if (count) counts.set(group.id, count);
+    });
+    return counts;
+  }, [board.groups, selectedRowIds]);
 
   const edges = useMemo<Edge[]>(
     () =>
@@ -238,11 +263,13 @@ function CanvasViewInner(props: CanvasViewProps) {
         data: {
           label: connection.label,
           editable,
+          selectedCount: selectedByGroup.get(connection.sourceGroupId) ?? 0,
           onUpdateLabel: stableUpdateEdgeLabel,
           onDelete: stableDeleteEdge,
+          onMoveSelected: () => stableBulkMove(board.id, connection.targetGroupId),
         } satisfies ConnectionEdgeData,
       })),
-    [connections, editable, stableUpdateEdgeLabel, stableDeleteEdge],
+    [connections, editable, selectedByGroup, board.id, stableBulkMove, stableUpdateEdgeLabel, stableDeleteEdge],
   );
 
   const onNodesChange = useCallback((changes: NodeChange[]) => {
@@ -296,10 +323,67 @@ function CanvasViewInner(props: CanvasViewProps) {
     current.onUpdateBoard({ ...current.board, canvasViewport: viewport });
   }, []);
 
+  // Persiste a posicao de todos os nos movidos juntos apos uma selecao multipla.
+  const onSelectionDragStop = useCallback((_event: unknown, draggedNodes: Node[]) => {
+    const current = latest.current;
+    const movedNotes = new Map(draggedNodes.filter((node) => node.type === "noteNode").map((node) => [node.id, node.position]));
+    if (movedNotes.size) {
+      current.onUpdateBoard({
+        ...current.board,
+        notes: (current.board.notes ?? []).map((note) => (movedNotes.has(note.id) ? { ...note, position: movedNotes.get(note.id)! } : note)),
+      });
+    }
+    draggedNodes
+      .filter((node) => node.type !== "noteNode")
+      .forEach((node) => current.onUpdateGroup(node.id, { position: node.position }));
+    setDragPositions((positions) => {
+      const next = { ...positions };
+      draggedNodes.forEach((node) => delete next[node.id]);
+      return next;
+    });
+  }, []);
+
   // O botao direito tanto arrasta o canvas quanto abre o menu. So tratamos como
   // menu quando o ponteiro praticamente nao andou entre o press e o release.
+  // O botao esquerdo alimenta a selecao por retangulo: o React Flow ja marca os
+  // nos abrangidos, mas os leads ficam dentro deles e precisam de teste proprio.
+  const marqueeRef = useRef<{ x: number; y: number; additive: boolean } | null>(null);
+  const marqueeEndedAtRef = useRef(0);
+
   function handlePointerDown(event: React.PointerEvent) {
-    if (event.button === 2) pointerDownRef.current = { x: event.clientX, y: event.clientY };
+    if (event.button === 2) {
+      pointerDownRef.current = { x: event.clientX, y: event.clientY };
+      return;
+    }
+    if (event.button !== 0 || !editable) return;
+    const target = event.target as HTMLElement;
+    if (!target.closest(".react-flow__pane")) return;
+    marqueeRef.current = { x: event.clientX, y: event.clientY, additive: event.shiftKey };
+  }
+
+  function handlePointerUp(event: React.PointerEvent) {
+    const start = marqueeRef.current;
+    marqueeRef.current = null;
+    if (!start) return;
+    const rect = {
+      left: Math.min(start.x, event.clientX),
+      right: Math.max(start.x, event.clientX),
+      top: Math.min(start.y, event.clientY),
+      bottom: Math.max(start.y, event.clientY),
+    };
+    // Um clique simples nao e' marquee; deixa o onPaneClick limpar a selecao.
+    if (rect.right - rect.left < DRAG_TOLERANCE_PX && rect.bottom - rect.top < DRAG_TOLERANCE_PX) return;
+    // O navegador ainda dispara um `click` no pane depois do arrasto, e o
+    // onPaneClick limparia a selecao recem-feita. Marcamos o instante para
+    // ignorar esse clique.
+    marqueeEndedAtRef.current = Date.now();
+    const hits: string[] = [];
+    wrapperRef.current?.querySelectorAll<HTMLElement>("[data-lead-id]").forEach((element) => {
+      const box = element.getBoundingClientRect();
+      const intersects = box.left < rect.right && box.right > rect.left && box.top < rect.bottom && box.bottom > rect.top;
+      if (intersects && element.dataset.leadId) hits.push(element.dataset.leadId);
+    });
+    if (hits.length || !start.additive) latest.current.onSelectRows(hits, start.additive);
   }
 
   function wasDragGesture(event: { clientX: number; clientY: number }) {
@@ -332,12 +416,15 @@ function CanvasViewInner(props: CanvasViewProps) {
   }
 
   const editingGroup = editingGroupId ? board.groups.find((group) => group.id === editingGroupId) ?? null : null;
+  const splitGroup = splitGroupId ? board.groups.find((group) => group.id === splitGroupId) ?? null : null;
 
   return (
+    <div ref={shellRef} className={`canvas-shell${splitGroup ? " is-split" : ""}`}>
     <div
       ref={wrapperRef}
       className="canvas-view"
       onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
       onContextMenu={handleContextMenu}
     >
       <ReactFlow
@@ -347,10 +434,12 @@ function CanvasViewInner(props: CanvasViewProps) {
         edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
         onNodeDragStop={onNodeDragStop}
+        onSelectionDragStop={onSelectionDragStop}
         onConnect={onConnect}
         onMoveEnd={onMoveEnd}
         onPaneClick={() => {
           closeMenu();
+          if (Date.now() - marqueeEndedAtRef.current < 250) return;
           props.onClearRowSelection();
         }}
         onNodeClick={closeMenu}
@@ -360,7 +449,8 @@ function CanvasViewInner(props: CanvasViewProps) {
         nodesConnectable={editable}
         elementsSelectable={editable}
         panOnDrag={PAN_BUTTONS}
-        selectionOnDrag={false}
+        selectionOnDrag={editable}
+        selectionMode={SelectionMode.Partial}
         panOnScroll
         zoomOnScroll={false}
         zoomOnPinch
@@ -422,6 +512,19 @@ function CanvasViewInner(props: CanvasViewProps) {
           editable={editable}
           onUpdateGroup={props.onUpdateGroup}
           onClose={() => setEditingGroupId(null)}
+        />
+      )}
+    </div>
+
+      {splitGroup && (
+        <LeadListPanel
+          group={splitGroup}
+          editable={editable}
+          selectedRowIds={selectedRowIds}
+          onSelectItem={props.onSelectItem}
+          onToggleRowSelection={props.onToggleRowSelection}
+          onAddItem={props.onAddItem}
+          onClose={() => setSplitGroupId(null)}
         />
       )}
     </div>

@@ -1453,6 +1453,17 @@ export default function Home() {
     setSelectedRowIds([]);
   }
 
+  // Usada pela selecao por retangulo do canvas: define a selecao de uma vez,
+  // opcionalmente somando a' que ja existe (Shift).
+  function selectRows(itemIds: string[], additive = false) {
+    setSelectedRowIds((current) => {
+      if (!additive) return itemIds;
+      const merged = new Set(current);
+      itemIds.forEach((itemId) => merged.add(itemId));
+      return [...merged];
+    });
+  }
+
   function bulkDuplicateRows() {
     if (!canEdit || !selectedRowIds.length) return;
     patchBoard((current) =>
@@ -2234,9 +2245,11 @@ export default function Home() {
                 onAddLinkedGroup={canvasAddLinkedGroup}
                 onSelectItem={setSelectedItemId}
                 onMoveItem={moveItem}
+                onAddItem={addItem}
                 selectedRowIds={selectedRowIds}
                 onToggleRowSelection={toggleRowSelection}
                 onClearRowSelection={clearRowSelection}
+                onSelectRows={selectRows}
                 onBulkMoveRows={bulkMoveRows}
               />
             )}
