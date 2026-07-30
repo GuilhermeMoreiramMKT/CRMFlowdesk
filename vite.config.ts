@@ -21,8 +21,7 @@ if (isCloudflareDeploy && databaseId === SITE_CREATOR_PLACEHOLDER_DATABASE_ID) {
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
 
-const canvasExclude = ["@xyflow/react"];
-const canvasCjsDeps = [
+const canvasClientCjsDeps = [
   "use-sync-external-store",
   "use-sync-external-store/shim/with-selector.js",
   "@xyflow/react > zustand",
@@ -70,12 +69,13 @@ export default defineConfig(async () => {
     // O React Flow precisa compartilhar a mesma instancia de React do vinext.
     // Sem isto o pre-bundling entrega uma segunda copia e os hooks quebram.
     resolve: { dedupe: ["react", "react-dom"] },
-    // O React Flow fica fora do pre-bundling para nao trazer uma segunda copia
-    // do React; suas dependencias CJS precisam ser convertidas para ESM a parte.
+    // O React Flow so roda no cliente (ver app/canvas-smoke: import via
+    // next/dynamic com ssr:false). Ele usa window/document em top-level, o
+    // que derruba o worker de SSR/RSC (sem esses globais) se for importado
+    // la. Por isso so o ambiente client pre-otimiza suas deps CJS; ssr/rsc
+    // nunca devem sequer tentar resolver esse modulo.
     environments: {
-      client: { optimizeDeps: { exclude: canvasExclude, include: canvasCjsDeps } },
-      ssr: { optimizeDeps: { exclude: canvasExclude, include: canvasCjsDeps } },
-      rsc: { optimizeDeps: { exclude: canvasExclude, include: canvasCjsDeps } },
+      client: { optimizeDeps: { include: canvasClientCjsDeps } },
     },
     plugins: [
       vinext(),

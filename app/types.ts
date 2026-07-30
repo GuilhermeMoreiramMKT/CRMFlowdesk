@@ -62,11 +62,29 @@ export type Item = {
   updatedAt: string;
 };
 
+export type Script = {
+  id: string;
+  title: string;
+  body: string;
+};
+
+export type CanvasPosition = { x: number; y: number };
+
 export type Group = {
   id: string;
   name: string;
   color: string;
   items: Item[];
+  position?: CanvasPosition;
+  scripts?: Script[];
+};
+
+export type Connection = {
+  id: string;
+  sourceGroupId: string;
+  targetGroupId: string;
+  label?: string;
+  sourceHandle?: string;
 };
 
 export type Automation = {
@@ -89,6 +107,8 @@ export type Board = {
   automations: Automation[];
   activity: string[];
   imported?: boolean;
+  connections?: Connection[];
+  canvasViewport?: { x: number; y: number; zoom: number };
 };
 
 export type Workspace = {
@@ -100,10 +120,10 @@ export type Workspace = {
   memberRoles: Record<string, Role>;
 };
 
-export type ViewMode = "table" | "kanban" | "calendar" | "timeline" | "cards" | "analytics" | "followup";
+export type ViewMode = "table" | "kanban" | "calendar" | "timeline" | "cards" | "analytics" | "followup" | "canvas";
 export type SortMode = "updated" | "due" | "priority" | "progress";
 export type TableSort = { key: string; direction: "asc" | "desc" } | null;
-export type IconName = "history" | "export" | "import" | "table" | "kanban" | "calendar" | "timeline" | "cards" | "analytics" | "followup";
+export type IconName = "history" | "export" | "import" | "table" | "kanban" | "calendar" | "timeline" | "cards" | "analytics" | "followup" | "canvas";
 
 export type SavedFilter = {
   id: string;
