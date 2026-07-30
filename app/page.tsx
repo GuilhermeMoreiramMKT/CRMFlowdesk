@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import type {
   Automation,
   Board,
+  CanvasNote,
+  CanvasPosition,
   Column,
   ColumnType,
   Connection,
@@ -497,6 +499,16 @@ function normalizeScript(script: unknown): Script {
   };
 }
 
+function normalizeNote(note: unknown, index: number): CanvasNote | null {
+  const source = isRecord(note) ? note : {};
+  if (!isRecord(source.position) || typeof source.position.x !== "number" || typeof source.position.y !== "number") return null;
+  return {
+    id: textOr(source.id, `note-${index}`),
+    text: typeof source.text === "string" ? repairText(source.text) : "",
+    position: { x: source.position.x, y: source.position.y },
+  };
+}
+
 function normalizeConnection(connection: unknown, index: number): Connection | null {
   const source = isRecord(connection) ? connection : {};
   if (typeof source.sourceGroupId !== "string" || typeof source.targetGroupId !== "string") return null;
@@ -539,6 +551,9 @@ function normalizeBoard(board: unknown, fallback: Board, index: number): Board {
   const connections = Array.isArray(source.connections)
     ? source.connections.map(normalizeConnection).filter((connection): connection is Connection => connection !== null)
     : fallback.connections ?? [];
+  const notes = Array.isArray(source.notes)
+    ? source.notes.map(normalizeNote).filter((note): note is CanvasNote => note !== null)
+    : fallback.notes ?? [];
   const canvasViewport = isRecord(source.canvasViewport)
     && typeof source.canvasViewport.x === "number"
     && typeof source.canvasViewport.y === "number"
@@ -557,6 +572,7 @@ function normalizeBoard(board: unknown, fallback: Board, index: number): Board {
     imported,
     connections,
     canvasViewport,
+    notes,
   };
 }
 
@@ -1286,6 +1302,69 @@ export default function Home() {
   function deleteGroup(groupId: string) {
     if (board.groups.length === 1) return;
     patchBoard((current) => addActivity("Grupo removido", { ...current, groups: current.groups.filter((group) => group.id !== groupId) }));
+  }
+
+  // Operacoes de grupo especificas do canvas: precisam cuidar de posicao e das
+  // conexoes, que as versoes usadas pela tabela/kanban desconhecem.
+  function canvasAddGroupAt(position: CanvasPosition) {
+    patchBoard((current) =>
+      addActivity("Nova fase criada no canvas", {
+        ...current,
+        groups: [...current.groups, { id: cryptoId(), name: `Fase ${current.groups.length + 1}`, color: "#6b55d9", items: [], position, scripts: [] }],
+      }),
+    );
+  }
+
+  function canvasDuplicateGroup(groupId: string) {
+    patchBoard((current) => {
+      const source = current.groups.find((group) => group.id === groupId);
+      if (!source) return current;
+      const base = source.position ?? { x: 0, y: 0 };
+      const clone: Group = {
+        ...source,
+        id: cryptoId(),
+        name: `${source.name} cópia`,
+        items: source.items.map((item) => cloneItem(item)),
+        scripts: (source.scripts ?? []).map((script) => ({ ...script, id: cryptoId() })),
+        position: { x: base.x + 48, y: base.y + 48 },
+      };
+      return addActivity("Fase duplicada no canvas", { ...current, groups: [...current.groups, clone] });
+    });
+  }
+
+  function canvasDeleteGroup(groupId: string) {
+    if (board.groups.length === 1) return;
+    patchBoard((current) =>
+      addActivity("Fase removida do canvas", {
+        ...current,
+        groups: current.groups.filter((group) => group.id !== groupId),
+        connections: (current.connections ?? []).filter(
+          (connection) => connection.sourceGroupId !== groupId && connection.targetGroupId !== groupId,
+        ),
+      }),
+    );
+  }
+
+  function canvasAddLinkedGroup(sourceGroupId: string) {
+    patchBoard((current) => {
+      const source = current.groups.find((group) => group.id === sourceGroupId);
+      if (!source) return current;
+      const base = source.position ?? { x: 0, y: 0 };
+      const created: Group = {
+        id: cryptoId(),
+        name: `Fase ${current.groups.length + 1}`,
+        color: source.color,
+        items: [],
+        position: { x: base.x + 320, y: base.y },
+        scripts: [],
+      };
+      const connection: Connection = { id: cryptoId(), sourceGroupId, targetGroupId: created.id };
+      return addActivity("Fase ligada criada", {
+        ...current,
+        groups: [...current.groups, created],
+        connections: [...(current.connections ?? []), connection],
+      });
+    });
   }
 
   function addItem(groupId: string, title = "Novo item") {
@@ -2132,7 +2211,10 @@ export default function Home() {
                 editable={canEdit}
                 onUpdateBoard={updateBoard}
                 onUpdateGroup={updateGroup}
-                onAddGroup={addGroup}
+                onAddGroupAt={canvasAddGroupAt}
+                onDuplicateGroup={canvasDuplicateGroup}
+                onDeleteGroup={canvasDeleteGroup}
+                onAddLinkedGroup={canvasAddLinkedGroup}
                 onSelectItem={setSelectedItemId}
                 onMoveItem={moveItem}
                 selectedRowIds={selectedRowIds}
