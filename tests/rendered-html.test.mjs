@@ -8,9 +8,10 @@ test("build emits the FlowDesk worker bundle", async () => {
 });
 
 test("keeps product capabilities wired in source", async () => {
-  const [page, layout, packageJson, hosting, schema, apiRoute, sessionRoute, filesRoute, collaborationRoute, authHelper, migration, presenceMigration] =
+  const [page, types, layout, packageJson, hosting, schema, apiRoute, sessionRoute, filesRoute, collaborationRoute, authHelper, migration, presenceMigration] =
     await Promise.all([
       readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
+      readFile(new URL("../app/types.ts", import.meta.url), "utf8"),
       readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
       readFile(new URL("../package.json", import.meta.url), "utf8"),
       readFile(new URL("../.openai/hosting.json", import.meta.url), "utf8"),
@@ -83,7 +84,7 @@ test("keeps product capabilities wired in source", async () => {
   assert.match(page, /sidebarCollapsed/);
   assert.match(page, /blank-item-row/);
   assert.match(page, /commitDraftItem/);
-  assert.match(page, /width\?: number/);
+  assert.match(types, /width\?: number/);
   assert.match(page, /DEFAULT_FORMULA/);
   assert.match(page, /formula-config/);
   assert.match(page, /automationCondition/);
@@ -94,7 +95,7 @@ test("keeps product capabilities wired in source", async () => {
   assert.match(page, /resize-handle/);
   assert.match(page, /ColumnOptionsEditor/);
   assert.match(page, /parseColumnOptions/);
-  assert.match(page, /"kanban" \| "calendar" \| "timeline" \| "cards" \| "analytics"/);
+  assert.match(types, /"kanban" \| "calendar" \| "timeline" \| "cards" \| "analytics" \| "followup" \| "canvas"/);
   assert.match(hosting, /"d1": "DB"/);
   assert.match(hosting, /"r2": "FILES"/);
   assert.match(schema, /workspaceStates/);

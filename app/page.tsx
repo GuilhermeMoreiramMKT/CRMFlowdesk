@@ -2,123 +2,31 @@
 
 import { ChangeEvent, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import type {
+  Automation,
+  Board,
+  Column,
+  ColumnType,
+  Connection,
+  Group,
+  IconName,
+  Item,
+  PresenceUser,
+  Role,
+  SavedFilter,
+  Script,
+  SessionUser,
+  SortMode,
+  SubItem,
+  TableSort,
+  UploadedFile,
+  ViewMode,
+  Workspace,
+} from "./types";
+import dynamic from "next/dynamic";
+import Panel from "./components/Panel";
 
-type ColumnType =
-  | "status"
-  | "person"
-  | "number"
-  | "date"
-  | "text"
-  | "timeline"
-  | "checkbox"
-  | "dropdown"
-  | "link"
-  | "email"
-  | "phone"
-  | "tags"
-  | "rating"
-  | "priority"
-  | "progress"
-  | "formula"
-  | "dependency"
-  | "currency"
-  | "file"
-  | "relation"
-  | "mirror"
-  | "duration";
-
-type Role = "owner" | "editor" | "viewer";
-
-type SessionUser = {
-  email: string;
-  name: string;
-  role: Role;
-};
-
-type PresenceUser = SessionUser & {
-  board_id: string;
-  last_seen: string;
-};
-
-type Column = {
-  id: string;
-  name: string;
-  type: ColumnType;
-  category: string;
-  options?: string[];
-  required?: boolean;
-  formula?: string;
-  mirrorSource?: string;
-  width?: number;
-};
-
-type SubItem = {
-  id: string;
-  title: string;
-  done: boolean;
-};
-
-type Item = {
-  id: string;
-  title: string;
-  values: Record<string, string | number | boolean>;
-  subitems: SubItem[];
-  comments: string[];
-  updatedAt: string;
-};
-
-type Group = {
-  id: string;
-  name: string;
-  color: string;
-  items: Item[];
-};
-
-type Automation = {
-  id: string;
-  name: string;
-  trigger: string;
-  condition?: string;
-  action: string;
-  active: boolean;
-  history: string[];
-};
-
-type Board = {
-  id: string;
-  name: string;
-  description: string;
-  type: string;
-  groups: Group[];
-  columns: Column[];
-  automations: Automation[];
-  activity: string[];
-  imported?: boolean;
-};
-
-type Workspace = {
-  name: string;
-  members: string[];
-  boards: Board[];
-  savedFilters: SavedFilter[];
-  dashboardWidgets: string[];
-  memberRoles: Record<string, Role>;
-};
-
-type ViewMode = "table" | "kanban" | "calendar" | "timeline" | "cards" | "analytics" | "followup";
-type SortMode = "updated" | "due" | "priority" | "progress";
-type TableSort = { key: string; direction: "asc" | "desc" } | null;
-type IconName = "history" | "export" | "import" | "table" | "kanban" | "calendar" | "timeline" | "cards" | "analytics" | "followup";
-
-type SavedFilter = {
-  id: string;
-  name: string;
-  query: string;
-  status: string;
-  owner: string;
-  priority: string;
-  sort: SortMode;
-};
+const CanvasView = dynamic(() => import("./components/canvas/CanvasView"), { ssr: false });
 
 const STORAGE_KEY = "flowdesk-workspace-v1";
 const DEFAULT_FORMULA = "ROUND({progress} * {budget} / 100, 2)";
@@ -566,11 +474,38 @@ function normalizeItem(item: unknown, columns: Column[], index: number): Item {
 function normalizeGroup(group: unknown, fallback: Group, columns: Column[], index: number): Group {
   const source = isRecord(group) ? group : {};
   const items = Array.isArray(source.items) ? source.items : fallback.items;
+  const position = isRecord(source.position) && typeof source.position.x === "number" && typeof source.position.y === "number"
+    ? { x: source.position.x, y: source.position.y }
+    : fallback.position;
+  const scripts = Array.isArray(source.scripts) ? source.scripts.map(normalizeScript) : fallback.scripts ?? [];
   return {
     id: textOr(source.id, fallback.id || `group-${index}`),
     name: textOr(source.name, fallback.name || "Grupo"),
     color: textOr(source.color, fallback.color || "#4f8cff"),
     items: items.map((item, itemIndex) => normalizeItem(item, columns, itemIndex)),
+    position,
+    scripts,
+  };
+}
+
+function normalizeScript(script: unknown): Script {
+  const source = isRecord(script) ? script : {};
+  return {
+    id: textOr(source.id, `script-${Math.random().toString(36).slice(2, 9)}`),
+    title: textOr(source.title, "Script"),
+    body: typeof source.body === "string" ? repairText(source.body) : "",
+  };
+}
+
+function normalizeConnection(connection: unknown, index: number): Connection | null {
+  const source = isRecord(connection) ? connection : {};
+  if (typeof source.sourceGroupId !== "string" || typeof source.targetGroupId !== "string") return null;
+  return {
+    id: textOr(source.id, `connection-${index}`),
+    sourceGroupId: source.sourceGroupId,
+    targetGroupId: source.targetGroupId,
+    label: typeof source.label === "string" ? repairText(source.label) : undefined,
+    sourceHandle: typeof source.sourceHandle === "string" ? source.sourceHandle : undefined,
   };
 }
 
@@ -601,6 +536,15 @@ function normalizeBoard(board: unknown, fallback: Board, index: number): Board {
   const columns = imported ? normalizedColumns : withDefaultBoardColumns(normalizedColumns);
   const groupFallback = fallback.groups[0] ?? { id: "group-default", name: "Principal", color: "#4f8cff", items: [] };
   const groupSource = Array.isArray(source.groups) && source.groups.length ? source.groups : fallback.groups;
+  const connections = Array.isArray(source.connections)
+    ? source.connections.map(normalizeConnection).filter((connection): connection is Connection => connection !== null)
+    : fallback.connections ?? [];
+  const canvasViewport = isRecord(source.canvasViewport)
+    && typeof source.canvasViewport.x === "number"
+    && typeof source.canvasViewport.y === "number"
+    && typeof source.canvasViewport.zoom === "number"
+    ? { x: source.canvasViewport.x, y: source.canvasViewport.y, zoom: source.canvasViewport.zoom }
+    : fallback.canvasViewport ?? { x: 0, y: 0, zoom: 1 };
   return {
     id: textOr(source.id, fallback.id || `board-${index}`),
     name: textOr(source.name, fallback.name || "Quadro"),
@@ -611,6 +555,8 @@ function normalizeBoard(board: unknown, fallback: Board, index: number): Board {
     automations: Array.isArray(source.automations) ? source.automations.map(normalizeAutomation) : fallback.automations,
     activity: Array.isArray(source.activity) ? source.activity.map((activity) => repairText(String(activity))) : fallback.activity,
     imported,
+    connections,
+    canvasViewport,
   };
 }
 
@@ -1316,7 +1262,7 @@ export default function Home() {
     );
   }
 
-  function updateGroup(groupId: string, patch: Partial<Pick<Group, "name" | "color">>) {
+  function updateGroup(groupId: string, patch: Partial<Pick<Group, "name" | "color" | "position" | "scripts">>) {
     patchBoard((current) => ({
       ...current,
       groups: current.groups.map((group) => (group.id === groupId ?{ ...group, ...patch } : group)),
@@ -2180,6 +2126,21 @@ export default function Home() {
             {view === "cards" && <CardsView board={board} items={filteredItems} onSelectItem={setSelectedItemId} />}
             {view === "followup" && <FollowUpView board={board} items={filteredItems} onSelectItem={setSelectedItemId} />}
             {view === "analytics" && <AnalyticsView board={board} items={filteredItems} widgets={workspace.dashboardWidgets} onToggleWidget={toggleWidget} />}
+            {view === "canvas" && (
+              <CanvasView
+                board={board}
+                editable={canEdit}
+                onUpdateBoard={updateBoard}
+                onUpdateGroup={updateGroup}
+                onAddGroup={addGroup}
+                onSelectItem={setSelectedItemId}
+                onMoveItem={moveItem}
+                selectedRowIds={selectedRowIds}
+                onToggleRowSelection={toggleRowSelection}
+                onClearRowSelection={clearRowSelection}
+                onBulkMoveRows={bulkMoveRows}
+              />
+            )}
           </div>
 
           {false && (<aside className="inspector">
@@ -2272,6 +2233,23 @@ export default function Home() {
               <h3>Atualizacoes</h3>
               <p>{selectedItem.comments[0] ?? "Sem comentários ainda."}</p>
             </div>
+            {Boolean(selectedItem.group.scripts?.length) && (
+              <details className="drawer-section">
+                <summary><h3 style={{ display: "inline" }}>Scripts do grupo</h3></summary>
+                {selectedItem.group.scripts!.map((script) => (
+                  <div key={script.id} className="script-item">
+                    <strong>{script.title}</strong>
+                    <p style={{ whiteSpace: "pre-wrap" }}>{script.body}</p>
+                    <button
+                      type="button"
+                      onClick={() => navigator.clipboard?.writeText(script.body)}
+                    >
+                      Copiar
+                    </button>
+                  </div>
+                ))}
+              </details>
+            )}
           </div>
         </Panel>
       )}
@@ -2373,6 +2351,7 @@ const viewOptions: { id: ViewMode; label: string; icon: IconName }[] = [
   { id: "cards", label: "Cards", icon: "cards" },
   { id: "followup", label: "Follow Up", icon: "followup" },
   { id: "analytics", label: "Dashboard", icon: "analytics" },
+  { id: "canvas", label: "Flow Canvas", icon: "canvas" },
 ];
 
 function Icon({ name }: { name: IconName }) {
@@ -2389,6 +2368,7 @@ function Icon({ name }: { name: IconName }) {
       {name === "cards" && <><rect {...common} x="5" y="6" width="10" height="12" rx="2" /><path {...common} d="M9 4h8a2 2 0 0 1 2 2v10" /></>}
       {name === "followup" && <><path {...common} d="M5 12a7 7 0 1 0 2.05-4.95" /><path {...common} d="M5 6v5h5" /><path {...common} d="M12 8v4l3 2" /><path {...common} d="M4 19h6" /></>}
       {name === "analytics" && <><path {...common} d="M5 19V5M5 19h14" /><rect x="8" y="12" width="2.8" height="5" rx="1" fill="currentColor" /><rect x="12" y="8" width="2.8" height="9" rx="1" fill="currentColor" /><rect x="16" y="10" width="2.8" height="7" rx="1" fill="currentColor" /></>}
+      {name === "canvas" && <><rect {...common} x="3.5" y="4" width="7" height="6" rx="1.5" /><rect {...common} x="13.5" y="14" width="7" height="6" rx="1.5" /><path {...common} d="M10.5 7h4a2 2 0 0 1 2 2v5" /></>}
     </svg>
   );
 }
@@ -3406,15 +3386,6 @@ function CellEditor({
   );
 }
 
-type UploadedFile = {
-  key: string;
-  name: string;
-  size: number;
-  type: string;
-  url: string;
-  uploadedAt: string;
-};
-
 function FileCell({
   boardId,
   itemId,
@@ -3941,17 +3912,4 @@ function AnalyticsView({ board, items, widgets, onToggleWidget }: { board: Board
   );
 }
 
-function Panel({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
-  return (
-    <div className="panel-backdrop" role="dialog" aria-modal="true" aria-label={title}>
-      <aside className="slide-panel">
-        <header>
-          <h2>{title}</h2>
-          <button onClick={onClose} title="Fechar" aria-label="Fechar"><CloseIcon /></button>
-        </header>
-        {children}
-      </aside>
-    </div>
-  );
-}
 
